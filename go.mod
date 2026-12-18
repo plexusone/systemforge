@@ -1,6 +1,6 @@
 module github.com/plexusone/systemforge
 
-go 1.26.10
+go 1.27.4
 
 // The same code as v0.40.1. Use v0.42.0.
 retract v0.41.0
@@ -20,9 +20,9 @@ exclude (
 require (
 	entgo.io/ent v0.14.6
 	github.com/aauth-dev/aauth-go v0.3.0
-	github.com/authzed/authzed-go v1.11.0
+	github.com/authzed/authzed-go v1.11.1-0.20261120130125-380614b108c9
 	github.com/authzed/grpcutil v0.0.0-20260105210157-e237581949c2
-	github.com/authzed/spicedb v1.57.1
+	github.com/authzed/spicedb v1.58.0
 	github.com/danielgtaylor/huma/v2 v2.41.0
 	github.com/go-chi/chi/v5 v5.5.0
 	github.com/go-jose/go-jose/v3 v3.0.5
@@ -48,7 +48,7 @@ require (
 	github.com/spf13/cobra v1.10.2
 	github.com/spf13/pflag v1.1.0
 	github.com/stretchr/testify v1.12.1
-	golang.org/x/crypto v0.59.0
+	golang.org/x/crypto v0.60.0
 	golang.org/x/oauth2 v0.38.0
 	golang.org/x/sys v0.50.0
 	google.golang.org/grpc v1.85.0
@@ -283,7 +283,7 @@ require (
 	go.yaml.in/yaml/v3 v3.0.6 // indirect
 	golang.org/x/exp v0.0.0-20261201173642-769317750722 // indirect
 	golang.org/x/mod v0.43.0 // indirect
-	golang.org/x/net v0.63.0 // indirect
+	golang.org/x/net v0.64.0 // indirect
 	golang.org/x/sync v0.25.0 // indirect
 	golang.org/x/term v0.48.0 // indirect
 	golang.org/x/text v0.44.0 // indirect
