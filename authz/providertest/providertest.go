@@ -219,7 +219,7 @@ func RunOrgPermissionTests(t *testing.T, cfg Config) {
 	t.Run("Org_Permissions", func(t *testing.T) { testOrgPermissions(t, cfg) })
 }
 
-// RunManagerRelationTests checks the guardian and educator permissions on
+// RunManagerRelationTests checks the guardian, educator and steward permissions on
 // principal resources (ADR-005). It requires cfg.GrantManager and can run
 // on its own against providers, such as SpiceDB, whose other integration
 // cases need a matching schema.
@@ -618,9 +618,11 @@ func testManagerRelations(t *testing.T, cfg Config) {
 	managed := uuid.New()
 	guardian := uuid.New()
 	educator := uuid.New()
+	steward := uuid.New()
 	stranger := uuid.New()
 	cfg.GrantManager(t, managed, guardian, authz.ManagerRoleGuardian)
 	cfg.GrantManager(t, managed, educator, authz.ManagerRoleEducator)
+	cfg.GrantManager(t, managed, steward, authz.ManagerRoleSteward)
 
 	all := []authz.Action{authz.PermManageAccount, authz.PermManageCredentials, authz.PermViewProfile, authz.PermManageManagers}
 	for _, tc := range []struct {
@@ -630,6 +632,7 @@ func testManagerRelations(t *testing.T, cfg Config) {
 	}{
 		{"guardian", guardian, all},
 		{"educator", educator, []authz.Action{authz.PermManageCredentials, authz.PermViewProfile}},
+		{"steward", steward, all},
 		{"stranger", stranger, nil},
 		{"self", managed, nil},
 	} {

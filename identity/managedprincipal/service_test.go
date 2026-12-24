@@ -205,7 +205,7 @@ func TestCreateRefusals(t *testing.T) {
 func TestWithRoles(t *testing.T) {
 	svc := NewService(nil, gate{}, WithRoles("coach", "", RoleGuardian, "coach"))
 	got := svc.Roles()
-	want := []string{RoleGuardian, RoleEducator, "coach"}
+	want := []string{RoleGuardian, RoleEducator, RoleSteward, "coach"}
 	if len(got) != len(want) {
 		t.Fatalf("Roles = %v, want %v", got, want)
 	}
