@@ -18,15 +18,17 @@ const BaseSpiceDBSchema = `
 // =============================================================================
 
 definition principal {
-    // Manager relations (ADR-005): a guardian or educator manages this
-    // principal. Applications add domain permissions in their facets.
+    // Manager relations (ADR-005, ADR-027): a guardian, educator or
+    // steward manages this principal. Applications add domain permissions
+    // in their facets.
     relation guardian: principal
     relation educator: principal
+    relation steward: principal
 
-    permission manage_account     = guardian
-    permission manage_credentials = guardian + educator
-    permission view_profile       = guardian + educator
-    permission manage_managers    = guardian
+    permission manage_account     = guardian + steward
+    permission manage_credentials = guardian + educator + steward
+    permission view_profile       = guardian + educator + steward
+    permission manage_managers    = guardian + steward
 }
 
 definition organization {

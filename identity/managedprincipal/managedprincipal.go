@@ -29,6 +29,11 @@ const (
 	// RoleEducator has operational authority: sign-in credentials and
 	// reading the profile, without deletion, billing, or consent.
 	RoleEducator = "educator"
+	// RoleSteward keeps an adult's account on their behalf, with their
+	// consent, until they take it over by verifying an email (ADR-027). It
+	// has the guardian's authority; an application may treat the two
+	// differently, for example in what consent each may give.
+	RoleSteward = "steward"
 )
 
 var (

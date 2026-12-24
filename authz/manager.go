@@ -18,6 +18,10 @@ const (
 	// ManagerRoleEducator has operational authority: credentials and
 	// profile reads, without account or manager administration.
 	ManagerRoleEducator = "educator"
+	// ManagerRoleSteward keeps an adult's account on their behalf, with
+	// their consent, until they take it over (ADR-027). It holds the
+	// guardian's permissions; the role names a different relationship.
+	ManagerRoleSteward = "steward"
 )
 
 // Platform permissions a manager holds over a principal.
@@ -38,6 +42,7 @@ const (
 var ManagerRolePermissions = map[string][]Action{
 	ManagerRoleGuardian: {PermManageAccount, PermManageCredentials, PermViewProfile, PermManageManagers},
 	ManagerRoleEducator: {PermManageCredentials, PermViewProfile},
+	ManagerRoleSteward:  {PermManageAccount, PermManageCredentials, PermViewProfile, PermManageManagers},
 }
 
 // ManagerRoleAllows reports whether a manager role grants a permission.

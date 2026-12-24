@@ -114,8 +114,8 @@ func WithLogger(l *slog.Logger) Option {
 	return func(s *Service) { s.logger = l }
 }
 
-// WithRoles registers manager roles in addition to the built-in guardian
-// and educator roles.
+// WithRoles registers manager roles in addition to the built-in guardian,
+// educator and steward roles.
 func WithRoles(roles ...string) Option {
 	return func(s *Service) {
 		for _, r := range roles {
@@ -139,7 +139,7 @@ func NewService(client *ent.Client, gate Gate, opts ...Option) *Service {
 		syncer:    noop.NewSyncer(),
 		syncMode:  authz.SyncModeEventual,
 		logger:    slog.Default(),
-		roles:     []string{RoleGuardian, RoleEducator},
+		roles:     []string{RoleGuardian, RoleEducator, RoleSteward},
 	}
 	for _, opt := range opts {
 		opt(s)

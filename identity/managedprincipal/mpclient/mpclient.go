@@ -78,6 +78,7 @@ func (e *APIError) Unwrap() error { return e.kind }
 const (
 	RoleGuardian = "guardian"
 	RoleEducator = "educator"
+	RoleSteward  = "steward"
 )
 
 // ManagedPrincipal is a managed principal as its manager lists it.
