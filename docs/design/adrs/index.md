@@ -33,6 +33,7 @@ under `docs/specs/` and execute these decisions.
 | [ADR-024](ADR-024-names-are-supplied-not-derived.md) | Names Are Supplied, Not Derived from the Email Address | Accepted |
 | [ADR-025](ADR-025-sign-in-mail-budget.md) | A Deployment-Wide Budget for Sign-In Mail | Accepted |
 | [ADR-026](ADR-026-product-analytics.md) | Product Analytics and Vendor Senders | Accepted |
+| [ADR-027](ADR-027-steward-manager-role.md) | A Steward Manager Role for Adults Whose Accounts Are Kept for Them (amends ADR-005) | Accepted |
 
 ## Statuses
 

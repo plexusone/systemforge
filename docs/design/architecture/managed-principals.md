@@ -117,7 +117,8 @@ The manager-issued sign-in secret is a credential like any other:
 | 6 | A managed principal is never a manager | `validateManager` also requires the candidate to have no active manager of its own, whether or not it has an email; accepting an invitation is refused with `ErrManagesOthers` for a principal that manages others |
 
 Roles are checked against the registered set (`ErrInvalidRole`); the
-built-ins are `managedprincipal.RoleGuardian` and `RoleEducator`.
+built-ins are `managedprincipal.RoleGuardian`, `RoleEducator` and
+`RoleSteward` (ADR-027).
 
 ## Manager roles and permissions
 
@@ -125,12 +126,16 @@ The platform permissions a manager holds over a principal are defined in
 `authz` (`authz/manager.go`) and in the base SpiceDB schema
 (`definition principal`):
 
-| Permission | `guardian` | `educator` | Covers |
-|---|---|---|---|
-| `manage_account` | yes | no | Consent, deletion, billing; attaching an email |
-| `manage_credentials` | yes | yes | Issuing claims; listing and revoking login tokens and sessions |
-| `view_profile` | yes | yes | Reading the profile |
-| `manage_managers` | yes | no | Adding and removing other managers |
+| Permission | `guardian` | `educator` | `steward` | Covers |
+|---|---|---|---|---|
+| `manage_account` | yes | no | yes | Consent, deletion, billing; attaching an email |
+| `manage_credentials` | yes | yes | yes | Issuing claims; listing and revoking login tokens and sessions |
+| `view_profile` | yes | yes | yes | Reading the profile |
+| `manage_managers` | yes | no | yes | Adding and removing other managers |
+
+A steward (ADR-027) keeps an adult's account with their consent until they
+take it over; it holds the guardian's permissions, and the role tells an
+application which relationship it is.
 
 `authz.ManagerRolePermissions` and `ManagerRoleAllows` mirror the schema;
 the parity test keeps them equal. The role-based provider evaluates a check

@@ -172,6 +172,7 @@ nav:
       - "ADR-024: Names Are Supplied, Not Derived": design/adrs/ADR-024-names-are-supplied-not-derived.md
       - "ADR-025: A Budget for Sign-In Mail": design/adrs/ADR-025-sign-in-mail-budget.md
       - "ADR-026: Product Analytics": design/adrs/ADR-026-product-analytics.md
+      - "ADR-027: The Steward Manager Role": design/adrs/ADR-027-steward-manager-role.md
     - ProductGraph:
       - PRD: design/productgraph/PRD.md
       - TRD: design/productgraph/TRD.md

@@ -73,22 +73,27 @@ managed principals.
 
 ## Roles
 
-Two manager roles are built in:
+Three manager roles are built in:
 
 | Role | Authority |
 |------|-----------|
 | `guardian` | Full control: consent, deletion, billing, credentials, and adding or removing other managers |
 | `educator` | Operational control: credentials, profile reads, and issuing a claim so a guardian can join. No deletion, billing, or consent |
+| `steward` | Keeps an adult's account on their behalf, with their consent, until they take it over (ADR-027). The guardian's platform permissions; an application may limit what consent a steward gives |
 
 They are relations on `principal` in the base authorization schema, with
 these platform permissions:
 
 | Permission | Granted to |
 |------------|-----------|
-| `manage_account` | `guardian` |
-| `manage_credentials` | `guardian`, `educator` |
-| `view_profile` | `guardian`, `educator` |
-| `manage_managers` | `guardian` |
+| `manage_account` | `guardian`, `steward` |
+| `manage_credentials` | `guardian`, `educator`, `steward` |
+| `view_profile` | `guardian`, `educator`, `steward` |
+| `manage_managers` | `guardian`, `steward` |
+
+A steward hands an account over by attaching the address the person
+verified (`AttachVerifiedEmail`), or issuing a single-use login token with
+which they sign in and verify it, and then calling `Release`.
 
 An `educator` cannot delete a managed principal, even one that never
 received a guardian; that is a guardian or platform-administrator action.
@@ -425,11 +430,12 @@ The base SpiceDB schema defines:
 definition principal {
     relation guardian: principal
     relation educator: principal
+    relation steward: principal
 
-    permission manage_account     = guardian
-    permission manage_credentials = guardian + educator
-    permission view_profile       = guardian + educator
-    permission manage_managers    = guardian
+    permission manage_account     = guardian + steward
+    permission manage_credentials = guardian + educator + steward
+    permission view_profile       = guardian + educator + steward
+    permission manage_managers    = guardian + steward
 }
 ```
 
