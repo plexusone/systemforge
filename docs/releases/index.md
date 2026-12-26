@@ -4,8 +4,12 @@ Release notes, one file per version, newest first. The
 [changelog](changelog.md) is generated from `CHANGELOG.json` and lists every
 change with its commit.
 
-The latest release, [v0.45.0](v0.45.0.md), records what is set to happen to a
-subscription, keeps the customer portal, and checks the payment provider's account.
+The latest release, [v0.46.0](v0.46.0.md), runs the OAuth 2.0 server on
+oauthkit and go-jose v4, which leaves no known vulnerability in the
+dependencies, and adds the steward manager role. It needs no migration.
+
+Before it, [v0.45.0](v0.45.0.md) recorded what is set to happen to a
+subscription, kept the customer portal, and checked the payment provider's account.
 
 Before it, [v0.44.0](v0.44.0.md) sold plans through Stripe Managed
 Payments by default, so a deployment that takes payments sets
