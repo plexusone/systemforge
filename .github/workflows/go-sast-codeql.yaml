@@ -27,3 +27,5 @@ on:
 jobs:
   sast:
     uses: plexusone/.github/.github/workflows/go-sast-codeql.yaml@main
+    with:
+      go-version: '1.27.x'

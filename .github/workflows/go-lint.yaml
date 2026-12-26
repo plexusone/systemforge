@@ -25,3 +25,5 @@ on:
 jobs:
   lint:
     uses: plexusone/.github/.github/workflows/go-lint.yaml@main
+    with:
+      go-version: '1.27.x'
