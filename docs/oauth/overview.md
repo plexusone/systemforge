@@ -1,6 +1,6 @@
 # OAuth 2.0 Overview
 
-SystemForge includes a full OAuth 2.0 server implementation using [Fosite](https://github.com/ory/fosite).
+SystemForge includes a full OAuth 2.0 server implementation using [oauthkit](https://github.com/opensecurity-dev/oauthkit), the maintained continuation of [fosite](https://github.com/ory/fosite).
 
 ## Supported Grant Types
 
@@ -20,7 +20,7 @@ non-human identities.
 ┌─────────────────────────────────────────────────────────────┐
 │                      OAuth Provider                          │
 │  ┌──────────────────────────────────────────────────────┐   │
-│  │                     Fosite Core                       │   │
+│  │                    oauthkit Core                      │   │
 │  └──────────────────────────────────────────────────────┘   │
 │       │              │              │              │         │
 │  ┌────┴────┐   ┌────┴────┐   ┌────┴────┐   ┌────┴────┐    │
@@ -109,7 +109,7 @@ whose `kid` names no key is refused.
 PKCE is required for public clients (SPAs, mobile apps):
 
 ```go
-fositeConfig := &fosite.Config{
+oauthkitConfig := &oauthkit.Config{
     EnforcePKCE:                 true,
     EnforcePKCEForPublicClients: true,
 }
