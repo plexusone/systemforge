@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	entprincipal "github.com/plexusone/systemforge/identity/ent/principal"
 	"github.com/plexusone/systemforge/internal/sqlitetest"
@@ -57,7 +57,7 @@ func TestDeactivatedPrincipalLosesTokens(t *testing.T) {
 	if code := call(); code != http.StatusUnauthorized {
 		t.Errorf("Middleware with a deactivated principal: %d", code)
 	}
-	if _, err := s.introspect(ctx, at, fosite.AccessToken, s.Session("")); err == nil {
+	if _, err := s.introspect(ctx, at, oauthkit.AccessToken, s.Session("")); err == nil {
 		t.Error("introspection of a deactivated principal's token succeeded")
 	}
 	if status, body := refresh(t, s, rt); status == http.StatusOK || body["error"] != "invalid_grant" {
@@ -148,14 +148,14 @@ func TestDeletedPrincipalLosesTokens(t *testing.T) {
 	if at == "" || rt == "" {
 		t.Fatalf("tokens = %v", tokens)
 	}
-	if _, err := s.introspect(ctx, at, fosite.AccessToken, s.Session("")); err != nil {
+	if _, err := s.introspect(ctx, at, oauthkit.AccessToken, s.Session("")); err != nil {
 		t.Fatalf("introspection of a live principal's token: %v", err)
 	}
 
 	if err := st.DeleteHuman(ctx, uuid.MustParse(subject)); err != nil {
 		t.Fatalf("DeleteHuman: %v", err)
 	}
-	if _, err := s.introspect(ctx, at, fosite.AccessToken, s.Session("")); err == nil {
+	if _, err := s.introspect(ctx, at, oauthkit.AccessToken, s.Session("")); err == nil {
 		t.Error("introspection of a deleted principal's token succeeded")
 	}
 	if status, body := refresh(t, s, rt); status == http.StatusOK || body["error"] != "invalid_grant" {

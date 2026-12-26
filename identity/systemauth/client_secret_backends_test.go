@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/ent/principal"
 	"github.com/plexusone/systemforge/identity/systemauth"
@@ -56,7 +56,7 @@ func accepts(ctx context.Context, t *testing.T, st *systemauth.EntStorage, secre
 	if err != nil {
 		t.Fatal(err)
 	}
-	rc, ok := fc.(fosite.ClientWithSecretRotation)
+	rc, ok := fc.(oauthkit.ClientWithSecretRotation)
 	if !ok {
 		t.Fatal("client does not support secret rotation")
 	}

@@ -6,7 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 // ErrorAttr returns an "error" log attribute summarizing err without its
@@ -23,7 +23,7 @@ func ErrorAttr(ctx context.Context, logger *slog.Logger, err error) slog.Attr {
 	if err == nil {
 		return slog.String("error", "")
 	}
-	var rfc *fosite.RFC6749Error
+	var rfc *oauthkit.RFC6749Error
 	if !errors.As(err, &rfc) {
 		return slog.String("error", err.Error())
 	}
@@ -53,9 +53,9 @@ func ErrorAttr(ctx context.Context, logger *slog.Logger, err error) slog.Attr {
 // ErrorCode returns the RFC 6749 error code of err, or "server_error" when
 // err is not an OAuth error.
 func ErrorCode(err error) string {
-	var rfc *fosite.RFC6749Error
+	var rfc *oauthkit.RFC6749Error
 	if errors.As(err, &rfc) {
 		return rfc.ErrorField
 	}
-	return fosite.ErrServerError.ErrorField
+	return oauthkit.ErrServerError.ErrorField
 }

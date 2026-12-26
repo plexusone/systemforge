@@ -9,7 +9,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/displayname"
 )
@@ -49,7 +49,7 @@ func SharedSecretAuthenticator(secret string) FederationAuthenticator {
 		if len(want) == 0 {
 			return ErrFederationUnauthorized
 		}
-		got := []byte(fosite.AccessTokenFromRequest(r))
+		got := []byte(oauthkit.AccessTokenFromRequest(r))
 		if subtle.ConstantTimeCompare(got, want) != 1 {
 			return ErrFederationUnauthorized
 		}

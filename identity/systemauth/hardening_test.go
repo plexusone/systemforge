@@ -12,8 +12,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/openid"
+	"github.com/opensecurity-dev/oauthkit"
+	"github.com/opensecurity-dev/oauthkit/handler/openid"
 
 	"github.com/plexusone/systemforge/internal/sqlitetest"
 )
@@ -98,7 +98,7 @@ func refresh(t *testing.T, s *Server, refreshToken string) (int, map[string]any)
 
 func introspectActive(t *testing.T, s *Server, token string) bool {
 	t.Helper()
-	_, ar, err := s.oauth2.IntrospectToken(context.Background(), token, fosite.AccessToken, s.Session(""))
+	_, ar, err := s.oauth2.IntrospectToken(context.Background(), token, oauthkit.AccessToken, s.Session(""))
 	if err != nil {
 		return false
 	}
@@ -166,7 +166,7 @@ func checkRefreshRotation(t *testing.T, s *Server) {
 	if !introspectActive(t, s, at2) {
 		t.Fatal("rotated access token inactive")
 	}
-	_, ar, err := s.oauth2.IntrospectToken(context.Background(), at2, fosite.AccessToken, s.Session(""))
+	_, ar, err := s.oauth2.IntrospectToken(context.Background(), at2, oauthkit.AccessToken, s.Session(""))
 	if err != nil || ar.GetSession().GetSubject() != subject {
 		t.Fatalf("subject not preserved across rotation: %v", err)
 	}
@@ -226,11 +226,11 @@ func TestRefreshFamilyAbsoluteLifetime(t *testing.T) {
 		t.Fatalf("default absolute lifetime = %v", abs)
 	}
 
-	newRequest := func(grant string, familyStart time.Time) *fosite.AccessRequest {
-		ar := fosite.NewAccessRequest(&Session{DefaultSession: &openid.DefaultSession{}, FamilyIssuedAt: familyStart})
-		ar.GrantTypes = fosite.Arguments{grant}
+	newRequest := func(grant string, familyStart time.Time) *oauthkit.AccessRequest {
+		ar := oauthkit.NewAccessRequest(&Session{DefaultSession: &openid.DefaultSession{}, FamilyIssuedAt: familyStart})
+		ar.GrantTypes = oauthkit.Arguments{grant}
 		ar.ID = uuid.NewString()
-		ar.GetSession().SetExpiresAt(fosite.RefreshToken, time.Now().Add(7*24*time.Hour))
+		ar.GetSession().SetExpiresAt(oauthkit.RefreshToken, time.Now().Add(7*24*time.Hour))
 		return ar
 	}
 
@@ -240,14 +240,14 @@ func TestRefreshFamilyAbsoluteLifetime(t *testing.T) {
 	if err := s.applyTokenFamilyLifetime(context.Background(), ar); err != nil {
 		t.Fatalf("within lifetime: %v", err)
 	}
-	if got, want := ar.GetSession().GetExpiresAt(fosite.RefreshToken), start.Add(abs); !got.Equal(want) {
+	if got, want := ar.GetSession().GetExpiresAt(oauthkit.RefreshToken), start.Add(abs); !got.Equal(want) {
 		t.Errorf("refresh expiry = %v, want capped at %v", got, want)
 	}
 
 	// Past the deadline the grant is rejected and the family revoked.
 	ar = newRequest("refresh_token", time.Now().Add(-31*24*time.Hour))
 	err := s.applyTokenFamilyLifetime(context.Background(), ar)
-	if !errors.Is(err, fosite.ErrInvalidGrant) {
+	if !errors.Is(err, oauthkit.ErrInvalidGrant) {
 		t.Fatalf("expired family err = %v", err)
 	}
 	if len(store.revokedRefresh) != 1 || store.revokedRefresh[0] != ar.ID || len(store.revokedAccess) != 1 {

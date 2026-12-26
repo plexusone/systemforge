@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/ent"
 	entcredential "github.com/plexusone/systemforge/identity/ent/credential"
@@ -35,11 +35,11 @@ func TestJWTBearerKeysFindsUsableKey(t *testing.T) {
 	}
 }
 
-// requireNotFound fails unless err is fosite.ErrNotFound.
+// requireNotFound fails unless err is oauthkit.ErrNotFound.
 func requireNotFound(t *testing.T, what string, err error) {
 	t.Helper()
-	if !errors.Is(err, fosite.ErrNotFound) {
-		t.Errorf("%s: err = %v, want fosite.ErrNotFound", what, err)
+	if !errors.Is(err, oauthkit.ErrNotFound) {
+		t.Errorf("%s: err = %v, want oauthkit.ErrNotFound", what, err)
 	}
 }
 
@@ -159,7 +159,7 @@ func TestJWTBearerKeysJTI(t *testing.T) {
 	if err != nil || !used {
 		t.Fatalf("marked jti used = %v, %v", used, err)
 	}
-	if err := keys.MarkJWTUsedForTime(ctx, "jti-1", time.Now().Add(time.Minute)); !errors.Is(err, fosite.ErrJTIKnown) {
+	if err := keys.MarkJWTUsedForTime(ctx, "jti-1", time.Now().Add(time.Minute)); !errors.Is(err, oauthkit.ErrJTIKnown) {
 		t.Errorf("marking again err = %v, want ErrJTIKnown", err)
 	}
 }

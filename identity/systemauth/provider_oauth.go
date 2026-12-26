@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 // EmbeddedOAuthProvider implements OAuthProvider using Fosite.
@@ -60,9 +60,9 @@ func (p *EmbeddedOAuthProvider) Token(ctx context.Context, req *OAuthTokenReques
 func (p *EmbeddedOAuthProvider) Introspect(ctx context.Context, token string, tokenTypeHint string) (*OAuthIntrospection, error) {
 	session := p.server.Session("")
 
-	tokenType := fosite.AccessToken
+	tokenType := oauthkit.AccessToken
 	if tokenTypeHint == "refresh_token" {
-		tokenType = fosite.RefreshToken
+		tokenType = oauthkit.RefreshToken
 	}
 
 	ar, err := p.server.introspect(ctx, token, tokenType, session)
@@ -86,7 +86,7 @@ func (p *EmbeddedOAuthProvider) Introspect(ctx context.Context, token string, to
 	}
 
 	// Add expiration if available
-	if expiresAt := ar.GetSession().GetExpiresAt(fosite.AccessToken); !expiresAt.IsZero() {
+	if expiresAt := ar.GetSession().GetExpiresAt(oauthkit.AccessToken); !expiresAt.IsZero() {
 		introspection.Exp = expiresAt.Unix()
 	}
 
@@ -103,9 +103,9 @@ func (p *EmbeddedOAuthProvider) Revoke(ctx context.Context, token string, tokenT
 	if token == "" {
 		return fmt.Errorf("%w: empty token", ErrInvalidToken)
 	}
-	tokenType := fosite.AccessToken
+	tokenType := oauthkit.AccessToken
 	if tokenTypeHint == "refresh_token" {
-		tokenType = fosite.RefreshToken
+		tokenType = oauthkit.RefreshToken
 	}
 	// Fosite's introspection verifies the token's signature and finds its
 	// stored request, whose ID names the token family. The principal's
@@ -113,7 +113,7 @@ func (p *EmbeddedOAuthProvider) Revoke(ctx context.Context, token string, tokenT
 	// deactivated principal too.
 	_, ar, err := p.server.oauth2.IntrospectToken(ctx, token, tokenType, p.server.Session(""))
 	if err != nil {
-		if errors.Is(err, fosite.ErrServerError) {
+		if errors.Is(err, oauthkit.ErrServerError) {
 			return fmt.Errorf("systemauth: looking up token to revoke: %w", err)
 		}
 		return fmt.Errorf("%w: unknown, expired or already revoked", ErrInvalidToken)
@@ -132,7 +132,7 @@ func (p *EmbeddedOAuthProvider) Revoke(ctx context.Context, token string, tokenT
 func (p *EmbeddedOAuthProvider) UserInfo(ctx context.Context, accessToken string) (*OAuthUserInfo, error) {
 	session := p.server.Session("")
 
-	ar, err := p.server.introspect(ctx, accessToken, fosite.AccessToken, session)
+	ar, err := p.server.introspect(ctx, accessToken, oauthkit.AccessToken, session)
 	if err != nil {
 		return nil, errors.New("invalid access token")
 	}

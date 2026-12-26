@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/plexusone/systemforge/identity/accesschange"
@@ -109,8 +109,8 @@ type Client struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// Ensure Client implements fosite.Client.
-var _ fosite.Client = (*Client)(nil)
+// Ensure Client implements oauthkit.Client.
+var _ oauthkit.Client = (*Client)(nil)
 
 // GetID returns the client ID.
 func (c *Client) GetID() string {
@@ -123,7 +123,7 @@ func (c *Client) GetHashedSecret() []byte {
 }
 
 // GetRotatedHashes returns the hashes of the other active secrets
-// (fosite.ClientWithSecretRotation), accepted alongside SecretHash.
+// (oauthkit.ClientWithSecretRotation), accepted alongside SecretHash.
 func (c *Client) GetRotatedHashes() [][]byte {
 	out := make([][]byte, 0, len(c.RotatedSecretHashes))
 	for _, h := range c.RotatedSecretHashes {
@@ -138,21 +138,21 @@ func (c *Client) GetRedirectURIs() []string {
 }
 
 // GetGrantTypes returns the allowed grant types.
-func (c *Client) GetGrantTypes() fosite.Arguments {
+func (c *Client) GetGrantTypes() oauthkit.Arguments {
 	return c.GrantTypes
 }
 
 // GetResponseTypes returns the allowed response types.
-func (c *Client) GetResponseTypes() fosite.Arguments {
+func (c *Client) GetResponseTypes() oauthkit.Arguments {
 	if len(c.ResponseTypes) == 0 {
 		// Default response type for authorization code flow
-		return fosite.Arguments{"code"}
+		return oauthkit.Arguments{"code"}
 	}
 	return c.ResponseTypes
 }
 
 // GetScopes returns the allowed scopes.
-func (c *Client) GetScopes() fosite.Arguments {
+func (c *Client) GetScopes() oauthkit.Arguments {
 	return c.Scopes
 }
 
@@ -162,7 +162,7 @@ func (c *Client) IsPublic() bool {
 }
 
 // GetAudience returns the allowed audiences.
-func (c *Client) GetAudience() fosite.Arguments {
+func (c *Client) GetAudience() oauthkit.Arguments {
 	return c.Audience
 }
 

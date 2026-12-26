@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/ent"
 	"github.com/plexusone/systemforge/identity/ent/oauthauthcode"
@@ -47,14 +47,14 @@ func newStorageClient(t *testing.T) (*ent.Client, *Storage, *Client) {
 	return db, s, &Client{app: app, storage: s}
 }
 
-func newRequest(client *Client, subject string) *fosite.Request {
-	req := fosite.NewRequest()
+func newRequest(client *Client, subject string) *oauthkit.Request {
+	req := oauthkit.NewRequest()
 	req.Client = client
-	req.Session = &fosite.DefaultSession{
+	req.Session = &oauthkit.DefaultSession{
 		Subject: subject,
-		ExpiresAt: map[fosite.TokenType]time.Time{
-			fosite.AccessToken:  time.Now().Add(time.Hour),
-			fosite.RefreshToken: time.Now().Add(24 * time.Hour),
+		ExpiresAt: map[oauthkit.TokenType]time.Time{
+			oauthkit.AccessToken:  time.Now().Add(time.Hour),
+			oauthkit.RefreshToken: time.Now().Add(24 * time.Hour),
 		},
 	}
 	return req
@@ -128,14 +128,14 @@ func TestStorageRevocationAndRotation(t *testing.T) {
 	if err := s.CreateRefreshTokenSession(ctx, "ref-1", "acc-1", req); err != nil {
 		t.Fatalf("CreateRefreshTokenSession: %v", err)
 	}
-	if _, err := s.GetRefreshTokenSession(ctx, "ref-1", &fosite.DefaultSession{}); err != nil {
+	if _, err := s.GetRefreshTokenSession(ctx, "ref-1", &oauthkit.DefaultSession{}); err != nil {
 		t.Fatalf("refresh token before revocation: %v", err)
 	}
 
 	if err := s.RevokeRefreshToken(ctx, req.GetID()); err != nil {
 		t.Fatalf("RevokeRefreshToken: %v", err)
 	}
-	if _, err := s.GetRefreshTokenSession(ctx, "ref-1", &fosite.DefaultSession{}); !errors.Is(err, fosite.ErrInactiveToken) {
+	if _, err := s.GetRefreshTokenSession(ctx, "ref-1", &oauthkit.DefaultSession{}); !errors.Is(err, oauthkit.ErrInactiveToken) {
 		t.Errorf("refresh token after revoking its family error = %v, want ErrInactiveToken", err)
 	}
 
@@ -146,7 +146,7 @@ func TestStorageRevocationAndRotation(t *testing.T) {
 	if err := s.RotateRefreshToken(ctx, other.GetID(), "ref-2"); err != nil {
 		t.Fatalf("RotateRefreshToken: %v", err)
 	}
-	if _, err := s.GetRefreshTokenSession(ctx, "ref-2", &fosite.DefaultSession{}); !errors.Is(err, fosite.ErrInactiveToken) {
+	if _, err := s.GetRefreshTokenSession(ctx, "ref-2", &oauthkit.DefaultSession{}); !errors.Is(err, oauthkit.ErrInactiveToken) {
 		t.Errorf("rotated refresh token error = %v, want ErrInactiveToken", err)
 	}
 }

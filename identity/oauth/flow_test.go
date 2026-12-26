@@ -12,7 +12,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/ent"
 	"github.com/plexusone/systemforge/identity/ent/oauthapp"
@@ -102,7 +102,7 @@ func (f *flow) authorizeAs(subject, challenge string) string {
 }
 
 // token runs the token endpoint with form.
-func (f *flow) token(form url.Values) (fosite.AccessResponder, error) {
+func (f *flow) token(form url.Values) (oauthkit.AccessResponder, error) {
 	ctx := context.Background()
 	form.Set("client_id", f.clientID)
 	r := httptest.NewRequest(http.MethodPost, "/oauth/token", strings.NewReader(form.Encode()))
@@ -119,7 +119,7 @@ func (f *flow) token(form url.Values) (fosite.AccessResponder, error) {
 // the token is not active.
 func (f *flow) subject(accessToken string) string {
 	f.t.Helper()
-	_, ar, err := f.p.OAuth2Provider().IntrospectToken(context.Background(), accessToken, fosite.AccessToken, f.p.Session(""))
+	_, ar, err := f.p.OAuth2Provider().IntrospectToken(context.Background(), accessToken, oauthkit.AccessToken, f.p.Session(""))
 	if err != nil {
 		return ""
 	}
@@ -286,7 +286,7 @@ func TestAuthorizeNeverTrustsAClientSuppliedHeader(t *testing.T) {
 	if err != nil {
 		t.Fatalf("TrustedProxyNetworks: %v", err)
 	}
-	consented := WithConsent(func(context.Context, string, fosite.Client, []string) (bool, error) { return true, nil })
+	consented := WithConsent(func(context.Context, string, oauthkit.Client, []string) (bool, error) { return true, nil })
 	w = f.authorizeHTTP(t, []Option{WithTrustedUserIDHeader("X-User-ID", inside), consented}, "kim")
 	if redirectParam(t, w, "code") == "" {
 		t.Errorf("a trusted request got no code: %q", w.Header().Get("Location"))
@@ -328,7 +328,7 @@ func TestAuthorizeConsent(t *testing.T) {
 
 	var asked []string
 	granted := func(ok bool) Option {
-		return WithConsent(func(_ context.Context, user string, c fosite.Client, scopes []string) (bool, error) {
+		return WithConsent(func(_ context.Context, user string, c oauthkit.Client, scopes []string) (bool, error) {
 			asked = append(asked, user+"/"+c.GetID())
 			return ok, nil
 		})
@@ -342,7 +342,7 @@ func TestAuthorizeConsent(t *testing.T) {
 	if len(asked) != 2 || asked[0] != "kim/"+f.clientID {
 		t.Errorf("consent was asked for %v", asked)
 	}
-	failing := WithConsent(func(context.Context, string, fosite.Client, []string) (bool, error) {
+	failing := WithConsent(func(context.Context, string, oauthkit.Client, []string) (bool, error) {
 		return false, errors.New("store down")
 	})
 	if w := f.authorizeHTTP(t, []Option{signedIn, failing}, ""); redirectParam(t, w, "code") != "" || redirectParam(t, w, "error") != "server_error" {

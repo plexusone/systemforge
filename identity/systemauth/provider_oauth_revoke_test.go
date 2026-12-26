@@ -5,7 +5,7 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/internal/sqlitetest"
 )
@@ -29,7 +29,7 @@ func checkEmbeddedRevoke(t *testing.T, newServer func(t *testing.T) *Server) {
 		return at, rt
 	}
 	refreshActive := func(s *Server, rt string) bool {
-		_, _, err := s.oauth2.IntrospectToken(ctx, rt, fosite.RefreshToken, s.Session(""))
+		_, _, err := s.oauth2.IntrospectToken(ctx, rt, oauthkit.RefreshToken, s.Session(""))
 		return err == nil
 	}
 

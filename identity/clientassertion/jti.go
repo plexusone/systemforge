@@ -7,7 +7,7 @@ import (
 	"context"
 	"time"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/ent"
 	"github.com/plexusone/systemforge/identity/ent/clientassertionjti"
@@ -24,9 +24,9 @@ func NewJTIStore(db *ent.Client) *JTIStore {
 	return &JTIStore{db: db, now: time.Now}
 }
 
-// Valid returns fosite.ErrJTIKnown when jti has been used and has not yet
+// Valid returns oauthkit.ErrJTIKnown when jti has been used and has not yet
 // expired, and nil otherwise. It implements
-// fosite.ClientManager.ClientAssertionJWTValid.
+// oauthkit.ClientManager.ClientAssertionJWTValid.
 func (s *JTIStore) Valid(ctx context.Context, jti string) error {
 	known, err := s.db.ClientAssertionJTI.Query().
 		Where(
@@ -35,31 +35,31 @@ func (s *JTIStore) Valid(ctx context.Context, jti string) error {
 		).
 		Exist(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	if known {
-		return fosite.ErrJTIKnown
+		return oauthkit.ErrJTIKnown
 	}
 	return nil
 }
 
 // Mark records jti as used until exp, first forgetting JTIs that have
-// expired. Marking a JTI that is still live returns fosite.ErrJTIKnown. It
-// implements fosite.ClientManager.SetClientAssertionJWT.
+// expired. Marking a JTI that is still live returns oauthkit.ErrJTIKnown. It
+// implements oauthkit.ClientManager.SetClientAssertionJWT.
 func (s *JTIStore) Mark(ctx context.Context, jti string, exp time.Time) error {
 	if _, err := s.db.ClientAssertionJTI.Delete().
 		Where(clientassertionjti.ExpiresAtLTE(s.now())).
 		Exec(ctx); err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	if _, err := s.db.ClientAssertionJTI.Create().
 		SetJti(jti).
 		SetExpiresAt(exp).
 		Save(ctx); err != nil {
 		if ent.IsConstraintError(err) {
-			return fosite.ErrJTIKnown
+			return oauthkit.ErrJTIKnown
 		}
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	return nil
 }

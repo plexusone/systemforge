@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/dpopproof"
 	"github.com/plexusone/systemforge/identity/internal/oauthcore"
@@ -123,7 +123,7 @@ func (s *Server) requireProofBeforeGrant(ctx context.Context, r *http.Request, p
 		return nil
 	}
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	if c.DPoPBoundAccessTokens() {
 		return oauthcore.DPoPProofRequiredError()
@@ -142,17 +142,17 @@ func (s *Server) checkCodeDPoPBinding(ctx context.Context, r *http.Request, proo
 // tokens it issues to the proof's key (see oauthcore.BindDPoPGrant). A
 // client must send a proof unless it is registered with the
 // AllowBearerTokens exception.
-func (s *Server) bindDPoP(ar fosite.AccessRequester, proof *dpopproof.Proof) error {
+func (s *Server) bindDPoP(ar oauthkit.AccessRequester, proof *dpopproof.Proof) error {
 	sess, ok := ar.GetSession().(*Session)
 	if !ok || sess.DefaultSession == nil {
-		return fosite.ErrServerError.WithHint("unexpected session type")
+		return oauthkit.ErrServerError.WithHint("unexpected session type")
 	}
 	return oauthcore.BindDPoPGrant(&sess.DPoPJKT, proof, requiresDPoP(ar.GetClient()))
 }
 
 // requiresDPoP reports whether a client must send DPoP proofs. Only a
 // SystemAuth client registered with AllowBearerTokens is exempt.
-func requiresDPoP(c fosite.Client) bool {
+func requiresDPoP(c oauthkit.Client) bool {
 	sc, ok := c.(*Client)
 	return !ok || sc.DPoPBoundAccessTokens()
 }
@@ -160,7 +160,7 @@ func requiresDPoP(c fosite.Client) bool {
 // sessionDPoPJKT returns the DPoP binding of a SystemAuth session: the
 // thumbprint of the key it is bound to, or "" for an unbound session or
 // a session of another type.
-func sessionDPoPJKT(sess fosite.Session) string {
+func sessionDPoPJKT(sess oauthkit.Session) string {
 	if s, ok := sess.(*Session); ok && s != nil {
 		return s.DPoPJKT
 	}
@@ -183,9 +183,9 @@ func (s *Server) setDPoPNonce(ctx context.Context, w http.ResponseWriter) {
 // of this server's resources at htu (see oauthcore.AuthenticateAccessToken).
 // The token must be active and its principal active; a DPoP-bound token
 // must come with the DPoP scheme and a proof by its key.
-func (s *Server) authenticateAccessToken(r *http.Request, htu string) (fosite.AccessRequester, *oauthcore.TokenAuthError) {
-	return oauthcore.AuthenticateAccessToken(r, s.dpop, htu, func(ctx context.Context, token string) (fosite.AccessRequester, error) {
-		return s.introspect(ctx, token, fosite.AccessToken, s.Session(""))
+func (s *Server) authenticateAccessToken(r *http.Request, htu string) (oauthkit.AccessRequester, *oauthcore.TokenAuthError) {
+	return oauthcore.AuthenticateAccessToken(r, s.dpop, htu, func(ctx context.Context, token string) (oauthkit.AccessRequester, error) {
+		return s.introspect(ctx, token, oauthkit.AccessToken, s.Session(""))
 	}, sessionDPoPJKT)
 }
 

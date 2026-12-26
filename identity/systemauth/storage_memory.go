@@ -9,9 +9,9 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
-	"github.com/ory/fosite/handler/openid"
+	"github.com/opensecurity-dev/oauthkit/handler/openid"
 	"github.com/plexusone/systemforge/identity/clientassertion"
 )
 
@@ -39,7 +39,7 @@ type MemoryStorage struct {
 	pkceSessions map[string]*storedAuthCode
 
 	// OpenID Connect sessions keyed by authorization code
-	oidcSessions map[string]fosite.Requester
+	oidcSessions map[string]oauthkit.Requester
 
 	// Human principals and their linked external identities
 	humans   map[uuid.UUID]*HumanPrincipal
@@ -48,14 +48,14 @@ type MemoryStorage struct {
 
 // storedAuthCode holds an authorization code with its request data.
 type storedAuthCode struct {
-	request   fosite.Requester
+	request   oauthkit.Requester
 	expiresAt time.Time
 	used      bool
 }
 
 // storedToken holds a token with its request data.
 type storedToken struct {
-	request   fosite.Requester
+	request   oauthkit.Requester
 	requestID string
 	expiresAt time.Time
 	revoked   bool
@@ -70,7 +70,7 @@ func NewMemoryStorage() *MemoryStorage {
 		accessTokens:  make(map[string]*storedToken),
 		refreshTokens: make(map[string]*storedToken),
 		pkceSessions:  make(map[string]*storedAuthCode),
-		oidcSessions:  make(map[string]fosite.Requester),
+		oidcSessions:  make(map[string]oauthkit.Requester),
 		humans:        make(map[uuid.UUID]*HumanPrincipal),
 		external:      make(map[string]uuid.UUID),
 	}
@@ -82,16 +82,16 @@ func hashSignature(sig string) string {
 	return hex.EncodeToString(h[:])
 }
 
-// --- fosite.ClientManager ---
+// --- oauthkit.ClientManager ---
 
-// GetClient retrieves a client by ID (implements fosite.ClientManager).
-func (s *MemoryStorage) GetClient(ctx context.Context, id string) (fosite.Client, error) {
+// GetClient retrieves a client by ID (implements oauthkit.ClientManager).
+func (s *MemoryStorage) GetClient(ctx context.Context, id string) (oauthkit.Client, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
 	client, ok := s.clients[id]
 	if !ok {
-		return nil, fosite.ErrNotFound
+		return nil, oauthkit.ErrNotFound
 	}
 	return client, nil
 }
@@ -171,38 +171,38 @@ func (s *MemoryStorage) ListClients(ctx context.Context) ([]*Client, error) {
 // --- Authorization Code Storage ---
 
 // CreateAuthorizeCodeSession stores an authorization code session.
-func (s *MemoryStorage) CreateAuthorizeCodeSession(ctx context.Context, code string, request fosite.Requester) error {
+func (s *MemoryStorage) CreateAuthorizeCodeSession(ctx context.Context, code string, request oauthkit.Requester) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	sig := hashSignature(code)
 	s.authCodes[sig] = &storedAuthCode{
 		request:   request,
-		expiresAt: request.GetSession().GetExpiresAt(fosite.AuthorizeCode),
+		expiresAt: request.GetSession().GetExpiresAt(oauthkit.AuthorizeCode),
 		used:      false,
 	}
 	return nil
 }
 
 // GetAuthorizeCodeSession retrieves an authorization code session.
-func (s *MemoryStorage) GetAuthorizeCodeSession(ctx context.Context, code string, session fosite.Session) (fosite.Requester, error) {
+func (s *MemoryStorage) GetAuthorizeCodeSession(ctx context.Context, code string, session oauthkit.Session) (oauthkit.Requester, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
 	sig := hashSignature(code)
 	stored, ok := s.authCodes[sig]
 	if !ok {
-		return nil, fosite.ErrNotFound
+		return nil, oauthkit.ErrNotFound
 	}
 
 	if stored.used {
 		// Fosite needs the request to revoke the tokens issued from a
 		// replayed code.
-		return stored.request, fosite.ErrInvalidatedAuthorizeCode
+		return stored.request, oauthkit.ErrInvalidatedAuthorizeCode
 	}
 
 	if time.Now().After(stored.expiresAt) {
-		return nil, fosite.ErrTokenExpired
+		return nil, oauthkit.ErrTokenExpired
 	}
 
 	return stored.request, nil
@@ -216,11 +216,11 @@ func (s *MemoryStorage) InvalidateAuthorizeCodeSession(ctx context.Context, code
 	sig := hashSignature(code)
 	stored, ok := s.authCodes[sig]
 	if !ok {
-		return fosite.ErrNotFound
+		return oauthkit.ErrNotFound
 	}
 	if stored.used {
 		// Another exchange of this code already won.
-		return fosite.ErrInvalidatedAuthorizeCode
+		return oauthkit.ErrInvalidatedAuthorizeCode
 	}
 	stored.used = true
 	return nil
@@ -229,7 +229,7 @@ func (s *MemoryStorage) InvalidateAuthorizeCodeSession(ctx context.Context, code
 // --- Access Token Storage ---
 
 // CreateAccessTokenSession stores an access token session.
-func (s *MemoryStorage) CreateAccessTokenSession(ctx context.Context, signature string, request fosite.Requester) error {
+func (s *MemoryStorage) CreateAccessTokenSession(ctx context.Context, signature string, request oauthkit.Requester) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -237,29 +237,29 @@ func (s *MemoryStorage) CreateAccessTokenSession(ctx context.Context, signature 
 	s.accessTokens[sig] = &storedToken{
 		request:   request,
 		requestID: request.GetID(),
-		expiresAt: request.GetSession().GetExpiresAt(fosite.AccessToken),
+		expiresAt: request.GetSession().GetExpiresAt(oauthkit.AccessToken),
 		revoked:   false,
 	}
 	return nil
 }
 
 // GetAccessTokenSession retrieves an access token session.
-func (s *MemoryStorage) GetAccessTokenSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error) {
+func (s *MemoryStorage) GetAccessTokenSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
 	sig := hashSignature(signature)
 	stored, ok := s.accessTokens[sig]
 	if !ok {
-		return nil, fosite.ErrNotFound
+		return nil, oauthkit.ErrNotFound
 	}
 
 	if stored.revoked {
-		return nil, fosite.ErrInactiveToken
+		return nil, oauthkit.ErrInactiveToken
 	}
 
 	if time.Now().After(stored.expiresAt) {
-		return nil, fosite.ErrTokenExpired
+		return nil, oauthkit.ErrTokenExpired
 	}
 
 	return stored.request, nil
@@ -278,7 +278,7 @@ func (s *MemoryStorage) DeleteAccessTokenSession(ctx context.Context, signature 
 // --- Refresh Token Storage ---
 
 // CreateRefreshTokenSession stores a refresh token session.
-func (s *MemoryStorage) CreateRefreshTokenSession(ctx context.Context, signature string, accessSignature string, request fosite.Requester) error {
+func (s *MemoryStorage) CreateRefreshTokenSession(ctx context.Context, signature string, accessSignature string, request oauthkit.Requester) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -286,7 +286,7 @@ func (s *MemoryStorage) CreateRefreshTokenSession(ctx context.Context, signature
 	s.refreshTokens[sig] = &storedToken{
 		request:   request,
 		requestID: request.GetID(),
-		expiresAt: request.GetSession().GetExpiresAt(fosite.RefreshToken),
+		expiresAt: request.GetSession().GetExpiresAt(oauthkit.RefreshToken),
 		revoked:   false,
 	}
 
@@ -296,7 +296,7 @@ func (s *MemoryStorage) CreateRefreshTokenSession(ctx context.Context, signature
 		s.accessTokens[accessSig] = &storedToken{
 			request:   request,
 			requestID: request.GetID(),
-			expiresAt: request.GetSession().GetExpiresAt(fosite.AccessToken),
+			expiresAt: request.GetSession().GetExpiresAt(oauthkit.AccessToken),
 			revoked:   false,
 		}
 	}
@@ -305,24 +305,24 @@ func (s *MemoryStorage) CreateRefreshTokenSession(ctx context.Context, signature
 }
 
 // GetRefreshTokenSession retrieves a refresh token session.
-func (s *MemoryStorage) GetRefreshTokenSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error) {
+func (s *MemoryStorage) GetRefreshTokenSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
 	sig := hashSignature(signature)
 	stored, ok := s.refreshTokens[sig]
 	if !ok {
-		return nil, fosite.ErrNotFound
+		return nil, oauthkit.ErrNotFound
 	}
 
 	if stored.revoked {
 		// Return the request with ErrInactiveToken so Fosite can detect
 		// refresh-token reuse and revoke the whole token family.
-		return stored.request, fosite.ErrInactiveToken
+		return stored.request, oauthkit.ErrInactiveToken
 	}
 
 	if !stored.expiresAt.IsZero() && time.Now().After(stored.expiresAt) {
-		return nil, fosite.ErrTokenExpired
+		return nil, oauthkit.ErrTokenExpired
 	}
 
 	return stored.request, nil
@@ -375,7 +375,7 @@ func (s *MemoryStorage) RotateRefreshToken(ctx context.Context, requestID string
 	// with the same token only one succeeds.
 	presented, ok := s.refreshTokens[hashSignature(refreshTokenSignature)]
 	if !ok || presented.revoked {
-		return fosite.ErrInactiveToken
+		return oauthkit.ErrInactiveToken
 	}
 
 	for _, token := range s.refreshTokens {
@@ -412,21 +412,21 @@ func (s *MemoryStorage) RevokeSubjectTokens(ctx context.Context, subject string)
 // --- PKCE Storage ---
 
 // CreatePKCERequestSession creates a PKCE session.
-func (s *MemoryStorage) CreatePKCERequestSession(ctx context.Context, signature string, requester fosite.Requester) error {
+func (s *MemoryStorage) CreatePKCERequestSession(ctx context.Context, signature string, requester oauthkit.Requester) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
 	sig := hashSignature(signature)
 	s.pkceSessions[sig] = &storedAuthCode{
 		request:   requester,
-		expiresAt: requester.GetSession().GetExpiresAt(fosite.AuthorizeCode),
+		expiresAt: requester.GetSession().GetExpiresAt(oauthkit.AuthorizeCode),
 		used:      false,
 	}
 	return nil
 }
 
 // GetPKCERequestSession retrieves a PKCE session.
-func (s *MemoryStorage) GetPKCERequestSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error) {
+func (s *MemoryStorage) GetPKCERequestSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 
@@ -436,7 +436,7 @@ func (s *MemoryStorage) GetPKCERequestSession(ctx context.Context, signature str
 		// Fall back to auth codes (PKCE is often stored with auth code)
 		stored, ok = s.authCodes[sig]
 		if !ok {
-			return nil, fosite.ErrNotFound
+			return nil, oauthkit.ErrNotFound
 		}
 	}
 
@@ -456,7 +456,7 @@ func (s *MemoryStorage) DeletePKCERequestSession(ctx context.Context, signature 
 // --- OpenID Connect Sessions ---
 
 // CreateOpenIDConnectSession stores the OIDC session for an authorization code.
-func (s *MemoryStorage) CreateOpenIDConnectSession(ctx context.Context, authorizeCode string, requester fosite.Requester) error {
+func (s *MemoryStorage) CreateOpenIDConnectSession(ctx context.Context, authorizeCode string, requester oauthkit.Requester) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.oidcSessions[hashSignature(authorizeCode)] = requester
@@ -464,7 +464,7 @@ func (s *MemoryStorage) CreateOpenIDConnectSession(ctx context.Context, authoriz
 }
 
 // GetOpenIDConnectSession returns the OIDC session for an authorization code.
-func (s *MemoryStorage) GetOpenIDConnectSession(ctx context.Context, authorizeCode string, requester fosite.Requester) (fosite.Requester, error) {
+func (s *MemoryStorage) GetOpenIDConnectSession(ctx context.Context, authorizeCode string, requester oauthkit.Requester) (oauthkit.Requester, error) {
 	s.mu.RLock()
 	defer s.mu.RUnlock()
 	req, ok := s.oidcSessions[hashSignature(authorizeCode)]
@@ -484,7 +484,7 @@ func (s *MemoryStorage) DeleteOpenIDConnectSession(ctx context.Context, authoriz
 
 // --- Client Assertion JWT ---
 
-// ClientAssertionJWTValid returns fosite.ErrJTIKnown if the JTI was used
+// ClientAssertionJWTValid returns oauthkit.ErrJTIKnown if the JTI was used
 // and has not expired, so a captured client assertion cannot be replayed.
 func (s *MemoryStorage) ClientAssertionJWTValid(ctx context.Context, jti string) error {
 	return s.jtis.Valid(ctx, jti)

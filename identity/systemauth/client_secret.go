@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/plexusone/systemforge/identity"
@@ -37,13 +37,13 @@ var ErrClientSecretNotFound = errors.New("systemauth: client secret not found")
 // public client, which has no secrets.
 var ErrPublicClient = errors.New("systemauth: public clients have no secret")
 
-// ClientSecretHasher is the fosite.Hasher for OAuth client secrets. It
+// ClientSecretHasher is the oauthkit.Hasher for OAuth client secrets. It
 // writes bcrypt hashes and verifies both bcrypt hashes and Argon2id hashes
 // in PHC string format ($argon2id$...), so client secrets stored with
 // either work.
 type ClientSecretHasher struct{}
 
-var _ fosite.Hasher = ClientSecretHasher{}
+var _ oauthkit.Hasher = ClientSecretHasher{}
 
 // Hash returns the bcrypt hash of a client secret.
 func (ClientSecretHasher) Hash(_ context.Context, data []byte) ([]byte, error) {

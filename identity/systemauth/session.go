@@ -9,9 +9,9 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/openid"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/opensecurity-dev/oauthkit"
+	"github.com/opensecurity-dev/oauthkit/handler/openid"
+	"github.com/opensecurity-dev/oauthkit/token/jwt"
 	"github.com/plexusone/systemforge/session/clientaddr"
 )
 
@@ -257,7 +257,7 @@ func (s *AuthorizationSession) IsExpired() bool {
 }
 
 // NewAuthorizationSession creates a new authorization session from a Fosite request.
-func NewAuthorizationSession(ar fosite.AuthorizeRequester) *AuthorizationSession {
+func NewAuthorizationSession(ar oauthkit.AuthorizeRequester) *AuthorizationSession {
 	form := ar.GetRequestForm()
 	return &AuthorizationSession{
 		RequestID:           ar.GetID(),

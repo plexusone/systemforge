@@ -13,7 +13,7 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/internal/oauthcore"
 	"github.com/plexusone/systemforge/identity/systemauth"
@@ -75,7 +75,7 @@ func WithAnyClient() Option {
 
 // ConsentFunc reports whether userID has consented to client receiving
 // scopes. It is consulted for clients that are not first-party.
-type ConsentFunc func(ctx context.Context, userID string, client fosite.Client, scopes []string) (bool, error)
+type ConsentFunc func(ctx context.Context, userID string, client oauthkit.Client, scopes []string) (bool, error)
 
 // Option configures an API.
 type Option func(*API)
@@ -250,14 +250,14 @@ var errTokenRefused = errors.New("oauth: access token refused")
 // acceptToken applies Middleware's checks beyond the token's own validity:
 // the issuing client is accepted and active, and the principal is active.
 // Storage errors refuse the token as well.
-func (a *API) acceptToken(ctx context.Context, ar fosite.AccessRequester) error {
+func (a *API) acceptToken(ctx context.Context, ar oauthkit.AccessRequester) error {
 	clientID := ar.GetClient().GetID()
 	if !a.anyClient && !slices.Contains(a.acceptedClients, clientID) {
 		return fmt.Errorf("%w: issued to client %q", errTokenRefused, clientID)
 	}
 	// GetClient finds active clients only.
 	if _, err := a.provider.storage.GetClient(ctx, clientID); err != nil {
-		if errors.Is(err, fosite.ErrNotFound) {
+		if errors.Is(err, oauthkit.ErrNotFound) {
 			return fmt.Errorf("%w: client %q is not active", errTokenRefused, clientID)
 		}
 		LoggerFromContext(ctx).Error("checking client", "client_id", clientID, oauthcore.ErrorAttr(ctx, LoggerFromContext(ctx), err))
@@ -298,7 +298,7 @@ func (a *API) Middleware(next http.Handler) http.Handler {
 		ctx := r.Context()
 		logger := LoggerFromContext(ctx)
 
-		ar, authErr := oauthcore.AuthenticateAccessToken(r, a.provider.dpop, a.resourceURL(r), func(ctx context.Context, token string) (fosite.AccessRequester, error) {
+		ar, authErr := oauthcore.AuthenticateAccessToken(r, a.provider.dpop, a.resourceURL(r), func(ctx context.Context, token string) (oauthkit.AccessRequester, error) {
 			ar, err := a.provider.introspect(ctx, token)
 			if err != nil {
 				return nil, err

@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/plexusone/systemforge/identity/ent/oauthapp"
@@ -27,7 +27,7 @@ func secretAccepted(t *testing.T, st *EntStorage, secret string) bool {
 	if h.Compare(ctx, fc.GetHashedSecret(), []byte(secret)) == nil {
 		return true
 	}
-	rc, ok := fc.(fosite.ClientWithSecretRotation)
+	rc, ok := fc.(oauthkit.ClientWithSecretRotation)
 	if !ok {
 		t.Fatal("client does not support secret rotation")
 	}

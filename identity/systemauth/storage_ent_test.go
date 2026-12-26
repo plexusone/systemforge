@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/accesschange"
 	"github.com/plexusone/systemforge/identity/ent"
@@ -113,7 +113,7 @@ func TestEntStorageClient(t *testing.T) {
 
 	// Verify client is no longer retrievable (soft delete)
 	_, err = storage.GetClient(ctx, testClient.ID)
-	if err != fosite.ErrNotFound {
+	if err != oauthkit.ErrNotFound {
 		t.Errorf("Expected ErrNotFound after delete, got %v", err)
 	}
 }
@@ -162,7 +162,7 @@ func TestEntStorageClientNotFound(t *testing.T) {
 
 	// Test GetClient with non-existent ID
 	_, err := storage.GetClient(ctx, "non-existent-client")
-	if err != fosite.ErrNotFound {
+	if err != oauthkit.ErrNotFound {
 		t.Errorf("Expected ErrNotFound, got %v", err)
 	}
 
@@ -197,15 +197,15 @@ func TestEntStorageAccessToken(t *testing.T) {
 	}
 
 	// Create a mock session - for client_credentials, no subject (user)
-	session := &fosite.DefaultSession{
+	session := &oauthkit.DefaultSession{
 		Subject: "", // Empty for client_credentials flow
-		ExpiresAt: map[fosite.TokenType]time.Time{
-			fosite.AccessToken: time.Now().Add(15 * time.Minute),
+		ExpiresAt: map[oauthkit.TokenType]time.Time{
+			oauthkit.AccessToken: time.Now().Add(15 * time.Minute),
 		},
 	}
 
 	// Create a request
-	req := fosite.NewRequest()
+	req := oauthkit.NewRequest()
 	req.Client = testClient
 	req.SetSession(session)
 	req.GrantScope("read")
@@ -250,7 +250,7 @@ func TestEntStorageAccessToken(t *testing.T) {
 
 	// Verify token is deleted
 	_, err = storage.GetAccessTokenSession(ctx, tokenSignature, session)
-	if err != fosite.ErrNotFound {
+	if err != oauthkit.ErrNotFound {
 		t.Errorf("Expected ErrNotFound after delete, got %v", err)
 	}
 }
@@ -279,16 +279,16 @@ func TestEntStorageRefreshToken(t *testing.T) {
 	}
 
 	// Create a mock session - use ownerID as subject since user exists in DB
-	session := &fosite.DefaultSession{
+	session := &oauthkit.DefaultSession{
 		Subject: ownerID.String(),
-		ExpiresAt: map[fosite.TokenType]time.Time{
-			fosite.AccessToken:  time.Now().Add(15 * time.Minute),
-			fosite.RefreshToken: time.Now().Add(7 * 24 * time.Hour),
+		ExpiresAt: map[oauthkit.TokenType]time.Time{
+			oauthkit.AccessToken:  time.Now().Add(15 * time.Minute),
+			oauthkit.RefreshToken: time.Now().Add(7 * 24 * time.Hour),
 		},
 	}
 
 	// Create a request
-	req := fosite.NewRequest()
+	req := oauthkit.NewRequest()
 	req.Client = testClient
 	req.SetSession(session)
 	req.GrantScope("openid")
@@ -320,7 +320,7 @@ func TestEntStorageRefreshToken(t *testing.T) {
 
 	// Verify token is revoked
 	_, err = storage.GetRefreshTokenSession(ctx, refreshSignature, session)
-	if err != fosite.ErrInactiveToken {
+	if err != oauthkit.ErrInactiveToken {
 		t.Errorf("Expected ErrInactiveToken after delete, got %v", err)
 	}
 }
@@ -380,7 +380,7 @@ func TestEntStorageClientAssertionReplay(t *testing.T) {
 	if err := s.SetClientAssertionJWT(ctx, "jti-1", time.Now().Add(time.Hour)); err != nil {
 		t.Fatalf("SetClientAssertionJWT: %v", err)
 	}
-	if err := s.ClientAssertionJWTValid(ctx, "jti-1"); !errors.Is(err, fosite.ErrJTIKnown) {
+	if err := s.ClientAssertionJWTValid(ctx, "jti-1"); !errors.Is(err, oauthkit.ErrJTIKnown) {
 		t.Errorf("replayed JTI error = %v, want ErrJTIKnown", err)
 	}
 }

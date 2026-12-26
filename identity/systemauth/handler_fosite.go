@@ -8,8 +8,8 @@ import (
 	"time"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/opensecurity-dev/oauthkit"
+	"github.com/opensecurity-dev/oauthkit/token/jwt"
 	"github.com/plexusone/omniobserve/observops"
 	"github.com/plexusone/systemforge/identity/internal/oauthcore"
 	"github.com/plexusone/systemforge/observability"
@@ -194,7 +194,7 @@ func (s *Server) authorizeEndpoint(w http.ResponseWriter, r *http.Request) {
 		if prompt.none {
 			logger.Debug("prompt=none without a login session", "client_id", clientID)
 			s.recordAuthMetrics(ctx, "authorize", clientID, observability.StatusError, start)
-			s.oauth2.WriteAuthorizeError(ctx, w, ar, fosite.ErrLoginRequired.WithHint("The user is not signed in and prompt=none forbids showing the login page."))
+			s.oauth2.WriteAuthorizeError(ctx, w, ar, oauthkit.ErrLoginRequired.WithHint("The user is not signed in and prompt=none forbids showing the login page."))
 			return
 		}
 		// Redirect to login. The request returned to after login no longer
@@ -213,13 +213,13 @@ func (s *Server) authorizeEndpoint(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error("checking managed principal client", "user_id", userID, "client_id", clientID, "error", err)
 		s.recordAuthMetrics(ctx, "authorize", clientID, observability.StatusError, start)
-		s.oauth2.WriteAuthorizeError(ctx, w, ar, fosite.ErrServerError.WithWrap(err))
+		s.oauth2.WriteAuthorizeError(ctx, w, ar, oauthkit.ErrServerError.WithWrap(err))
 		return
 	}
 	if !allowed {
 		logger.Info("managed principal refused by client", "user_id", userID, "client_id", clientID)
 		s.recordAuthMetrics(ctx, "authorize", clientID, observability.StatusError, start)
-		s.oauth2.WriteAuthorizeError(ctx, w, ar, fosite.ErrAccessDenied.WithHint("This application does not allow managed accounts."))
+		s.oauth2.WriteAuthorizeError(ctx, w, ar, oauthkit.ErrAccessDenied.WithHint("This application does not allow managed accounts."))
 		return
 	}
 
@@ -230,7 +230,7 @@ func (s *Server) authorizeEndpoint(w http.ResponseWriter, r *http.Request) {
 		if prompt.none {
 			logger.Debug("prompt=none without consent", "user_id", userID, "client_id", clientID)
 			s.recordAuthMetrics(ctx, "authorize", clientID, observability.StatusError, start)
-			s.oauth2.WriteAuthorizeError(ctx, w, ar, fosite.ErrConsentRequired.WithHint("The user has not consented to this client and prompt=none forbids showing the consent page."))
+			s.oauth2.WriteAuthorizeError(ctx, w, ar, oauthkit.ErrConsentRequired.WithHint("The user has not consented to this client and prompt=none forbids showing the consent page."))
 			return
 		}
 		// Redirect to consent. The request returned to after consent no
@@ -248,7 +248,7 @@ func (s *Server) authorizeEndpoint(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logger.Error("reading organizations for the ID token", "user_id", userID, "error", err)
 		s.recordAuthMetrics(ctx, "authorize", clientID, observability.StatusError, start)
-		s.oauth2.WriteAuthorizeError(ctx, w, ar, fosite.ErrServerError.WithWrap(err))
+		s.oauth2.WriteAuthorizeError(ctx, w, ar, oauthkit.ErrServerError.WithWrap(err))
 		return
 	}
 
@@ -295,7 +295,7 @@ func (s *Server) authorizeEndpoint(w http.ResponseWriter, r *http.Request) {
 }
 
 // firstPartyClient is implemented by clients that know their party. A
-// fosite.Client from a custom Storage that does not is not first-party.
+// oauthkit.Client from a custom Storage that does not is not first-party.
 type firstPartyClient interface {
 	IsFirstParty() bool
 }
@@ -305,7 +305,7 @@ type firstPartyClient interface {
 // provider owns it. A second- or third-party client, or a client that does
 // not say what it is, needs the user's recorded consent to every scope,
 // whatever the SessionProvider's configuration.
-func (s *Server) hasConsent(ctx context.Context, client fosite.Client, userID string, scopes []string) bool {
+func (s *Server) hasConsent(ctx context.Context, client oauthkit.Client, userID string, scopes []string) bool {
 	if fp, ok := client.(firstPartyClient); ok && fp.IsFirstParty() {
 		return true
 	}
@@ -403,7 +403,7 @@ func (s *Server) tokenEndpoint(w http.ResponseWriter, r *http.Request) {
 	// active, and its token family is revoked.
 	if err := s.requireActiveSubject(ctx, ar); err != nil {
 		logger.Info("token request rejected", "grant_type", grantType, "client_id", clientID, oauthcore.ErrorAttr(ctx, logger, err))
-		refusal := fosite.ErrInvalidGrant.WithHint("The principal is no longer active.")
+		refusal := oauthkit.ErrInvalidGrant.WithHint("The principal is no longer active.")
 		s.tokenRefused(ctx, r, grantType, clientID, "principal_inactive", refusal)
 		s.recordAuthMetrics(ctx, grantType, clientID, observability.StatusError, start)
 		s.oauth2.WriteAccessError(ctx, w, ar, refusal)
@@ -415,14 +415,14 @@ func (s *Server) tokenEndpoint(w http.ResponseWriter, r *http.Request) {
 	allowed, err := s.clientAllowsSubject(ctx, sessionSubject(ar.GetSession()), clientID)
 	if err != nil {
 		logger.Error("checking managed principal client", "grant_type", grantType, "client_id", clientID, "error", err)
-		s.tokenRefused(ctx, r, grantType, clientID, "server_error", fosite.ErrServerError)
+		s.tokenRefused(ctx, r, grantType, clientID, "server_error", oauthkit.ErrServerError)
 		s.recordAuthMetrics(ctx, grantType, clientID, observability.StatusError, start)
-		s.oauth2.WriteAccessError(ctx, w, ar, fosite.ErrServerError.WithWrap(err))
+		s.oauth2.WriteAccessError(ctx, w, ar, oauthkit.ErrServerError.WithWrap(err))
 		return
 	}
 	if !allowed {
 		logger.Info("token request rejected: managed principal refused by client", "grant_type", grantType, "client_id", clientID)
-		refusal := fosite.ErrInvalidGrant.WithHint("This application does not allow managed accounts.")
+		refusal := oauthkit.ErrInvalidGrant.WithHint("This application does not allow managed accounts.")
 		s.tokenRefused(ctx, r, grantType, clientID, "managed_principal_refused", refusal)
 		s.recordAuthMetrics(ctx, grantType, clientID, observability.StatusError, start)
 		s.oauth2.WriteAccessError(ctx, w, ar, refusal)
@@ -444,19 +444,19 @@ func (s *Server) tokenEndpoint(w http.ResponseWriter, r *http.Request) {
 	}
 	if err := s.prepareAccessClaims(ctx, ar); err != nil {
 		logger.Error("reading organizations for the access token", "grant_type", grantType, "client_id", clientID, "error", err)
-		s.tokenRefused(ctx, r, grantType, clientID, "server_error", fosite.ErrServerError)
+		s.tokenRefused(ctx, r, grantType, clientID, "server_error", oauthkit.ErrServerError)
 		s.recordAuthMetrics(ctx, grantType, clientID, observability.StatusError, start)
-		s.oauth2.WriteAccessError(ctx, w, ar, fosite.ErrServerError.WithWrap(err))
+		s.oauth2.WriteAccessError(ctx, w, ar, oauthkit.ErrServerError.WithWrap(err))
 		return
 	}
 
 	// Create the token response
 	response, err := s.oauth2.NewAccessResponse(ctx, ar)
-	if errors.Is(err, fosite.ErrInvalidatedAuthorizeCode) {
+	if errors.Is(err, oauthkit.ErrInvalidatedAuthorizeCode) {
 		// A concurrent exchange of the same code won at the storage's
 		// conditional update. Fosite reports any invalidation failure as a
 		// server error; this one is the client's replayed code.
-		err = fosite.ErrInvalidGrant.WithHint(codeReusedHint)
+		err = oauthkit.ErrInvalidGrant.WithHint(codeReusedHint)
 		s.codeReused(ctx, grantType, clientID, false)
 	}
 	if err != nil {
@@ -495,7 +495,7 @@ func (s *Server) tokenEndpoint(w http.ResponseWriter, r *http.Request) {
 // family. Fosite rotates refresh tokens on every use (and detects reuse of a
 // rotated token); this caps each new refresh token at the family deadline
 // and rejects, and revokes, a family that has outlived it.
-func (s *Server) applyTokenFamilyLifetime(ctx context.Context, ar fosite.AccessRequester) error {
+func (s *Server) applyTokenFamilyLifetime(ctx context.Context, ar oauthkit.AccessRequester) error {
 	sess, ok := ar.GetSession().(*Session)
 	if !ok || sess.DefaultSession == nil {
 		return nil
@@ -511,16 +511,16 @@ func (s *Server) applyTokenFamilyLifetime(ctx context.Context, ar fosite.AccessR
 	deadline := sess.FamilyIssuedAt.Add(maxLifetime)
 	if ar.GetGrantTypes().ExactOne("refresh_token") && !now.Before(deadline) {
 		if err := s.storage.RevokeRefreshToken(ctx, ar.GetID()); err != nil {
-			return fosite.ErrServerError.WithWrap(err)
+			return oauthkit.ErrServerError.WithWrap(err)
 		}
 		if err := s.storage.RevokeAccessToken(ctx, ar.GetID()); err != nil {
-			return fosite.ErrServerError.WithWrap(err)
+			return oauthkit.ErrServerError.WithWrap(err)
 		}
 		s.tokenFamilyRevoked(ctx, ar.GetID(), sessionSubject(sess), requesterClientID(ar), "token_family_lifetime")
-		return fosite.ErrInvalidGrant.WithHint("The refresh token family exceeded its absolute lifetime; sign in again.")
+		return oauthkit.ErrInvalidGrant.WithHint("The refresh token family exceeded its absolute lifetime; sign in again.")
 	}
-	if exp := sess.GetExpiresAt(fosite.RefreshToken); exp.IsZero() || exp.After(deadline) {
-		sess.SetExpiresAt(fosite.RefreshToken, deadline)
+	if exp := sess.GetExpiresAt(oauthkit.RefreshToken); exp.IsZero() || exp.After(deadline) {
+		sess.SetExpiresAt(oauthkit.RefreshToken, deadline)
 	}
 	return nil
 }
@@ -543,7 +543,7 @@ func (s *Server) authTime(r *http.Request) time.Time {
 // and, so that a refresh carries current organizations and roles rather
 // than those of the original login, refreshes the orgs claim of the ID
 // token the session will issue.
-func (s *Server) prepareAccessClaims(ctx context.Context, ar fosite.AccessRequester) error {
+func (s *Server) prepareAccessClaims(ctx context.Context, ar oauthkit.AccessRequester) error {
 	sess, ok := ar.GetSession().(*Session)
 	if !ok || sess.DefaultSession == nil {
 		return nil

@@ -4,7 +4,7 @@ import (
 	"errors"
 	"net/http"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 // MaxTokenRequestBody is the largest token request body accepted, ample
@@ -21,9 +21,9 @@ func ParseTokenRequest(w http.ResponseWriter, r *http.Request) error {
 	if err := r.ParseForm(); err != nil {
 		var tooLarge *http.MaxBytesError
 		if errors.As(err, &tooLarge) {
-			return fosite.ErrInvalidRequest.WithHint("The request body is too large.").WithWrap(err)
+			return oauthkit.ErrInvalidRequest.WithHint("The request body is too large.").WithWrap(err)
 		}
-		return fosite.ErrInvalidRequest.WithHint("The request body could not be parsed.").WithWrap(err)
+		return oauthkit.ErrInvalidRequest.WithHint("The request body could not be parsed.").WithWrap(err)
 	}
 	return nil
 }

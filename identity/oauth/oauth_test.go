@@ -13,7 +13,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 // TestOpenIDConfiguration tests the OpenID Connect discovery endpoint.
@@ -494,7 +494,7 @@ func TestHashToken(t *testing.T) {
 
 // TestScopesToStrings tests scope conversion.
 func TestScopesToStrings(t *testing.T) {
-	scopes := fosite.Arguments{"openid", "profile", "email"}
+	scopes := oauthkit.Arguments{"openid", "profile", "email"}
 	result := scopesToStrings(scopes)
 
 	if len(result) != 3 {
@@ -519,7 +519,7 @@ func TestWithAccessRequest(t *testing.T) {
 	ctx := context.Background()
 
 	// Create a mock access requester
-	ar := fosite.NewAccessRequest(nil)
+	ar := oauthkit.NewAccessRequest(nil)
 
 	// Add to context
 	ctx = WithAccessRequest(ctx, ar)
@@ -548,7 +548,7 @@ func TestUserIDFromContext(t *testing.T) {
 	}
 
 	// Test with access request but no session
-	ar := fosite.NewAccessRequest(nil)
+	ar := oauthkit.NewAccessRequest(nil)
 	ctx = WithAccessRequest(ctx, ar)
 	userID = UserIDFromContext(ctx)
 	if userID != "" {
@@ -566,7 +566,7 @@ func TestScopesFromContext(t *testing.T) {
 	}
 
 	// Test with access request having granted scopes
-	ar := fosite.NewAccessRequest(nil)
+	ar := oauthkit.NewAccessRequest(nil)
 	ar.GrantScope("openid")
 	ar.GrantScope("profile")
 
@@ -586,7 +586,7 @@ func TestHasScope(t *testing.T) {
 	}
 
 	// Test with access request having granted scopes
-	ar := fosite.NewAccessRequest(nil)
+	ar := oauthkit.NewAccessRequest(nil)
 	ar.GrantScope("openid")
 	ar.GrantScope("profile")
 

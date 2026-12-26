@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/internal/oauthcore"
 	"github.com/plexusone/systemforge/identity/requestprincipal"
@@ -77,7 +77,7 @@ func (s *Server) BearerAccess(r *http.Request, scope string) (*BearerGrant, erro
 		PrincipalID: id,
 		Scopes:      append([]string(nil), ar.GetGrantedScopes()...),
 		TokenID:     ar.GetID(),
-		ExpiresAt:   ar.GetSession().GetExpiresAt(fosite.AccessToken),
+		ExpiresAt:   ar.GetSession().GetExpiresAt(oauthkit.AccessToken),
 	}
 	if c := ar.GetClient(); c != nil {
 		g.ClientID = c.GetID()
@@ -147,7 +147,7 @@ func (a bearerAuthenticator) Challenge(h http.Header) {
 type bearerError struct {
 	base error
 	auth *oauthcore.TokenAuthError
-	ar   fosite.AccessRequester
+	ar   oauthkit.AccessRequester
 }
 
 func (e *bearerError) Error() string {

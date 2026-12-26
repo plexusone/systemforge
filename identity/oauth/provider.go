@@ -11,11 +11,11 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/compose"
-	"github.com/ory/fosite/handler/oauth2"
-	"github.com/ory/fosite/handler/openid"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/opensecurity-dev/oauthkit"
+	"github.com/opensecurity-dev/oauthkit/compose"
+	"github.com/opensecurity-dev/oauthkit/handler/oauth2"
+	"github.com/opensecurity-dev/oauthkit/handler/openid"
+	"github.com/opensecurity-dev/oauthkit/token/jwt"
 
 	"github.com/plexusone/systemforge/identity/dpopproof"
 	"github.com/plexusone/systemforge/identity/ent"
@@ -130,7 +130,7 @@ func DefaultConfig(issuer string, hashSecret []byte) *Config {
 // exception may call the token endpoint without a proof, and then gets
 // unbound bearer tokens.
 type Provider struct {
-	oauth2       fosite.OAuth2Provider
+	oauth2       oauthkit.OAuth2Provider
 	storage      *Storage
 	config       *Config
 	keys         *oauthcore.KeyRing
@@ -166,7 +166,7 @@ func NewProvider(db *ent.Client, cfg *Config) (*Provider, error) {
 	}
 
 	// Build Fosite configuration
-	fositeConfig := &fosite.Config{
+	fositeConfig := &oauthkit.Config{
 		AccessTokenIssuer:           cfg.Issuer,
 		IDTokenIssuer:               cfg.Issuer,
 		AccessTokenLifespan:         cfg.AccessTokenLifespan,
@@ -236,7 +236,7 @@ func newDPoPChecker(cfg DPoPConfig) (*dpopproof.Checker, error) {
 }
 
 // OAuth2Provider returns the underlying Fosite provider.
-func (p *Provider) OAuth2Provider() fosite.OAuth2Provider {
+func (p *Provider) OAuth2Provider() oauthkit.OAuth2Provider {
 	return p.oauth2
 }
 
@@ -295,10 +295,10 @@ func (p *Provider) accessTokenHeaders() *jwt.Headers {
 // prepareAccessClaims sets the per-issuance claims of JWT access tokens: a
 // subject (the client itself for client_credentials), client_id, the cnf
 // claim of a DPoP-bound grant, and the at+jwt header with the signing kid.
-func (p *Provider) prepareAccessClaims(ar fosite.AccessRequester) error {
+func (p *Provider) prepareAccessClaims(ar oauthkit.AccessRequester) error {
 	sess, ok := ar.GetSession().(*systemauth.Session)
 	if !ok || sess.DefaultSession == nil {
-		return fosite.ErrServerError.WithHint("unexpected session type")
+		return oauthkit.ErrServerError.WithHint("unexpected session type")
 	}
 	clientID := ar.GetClient().GetID()
 	claims := sess.AccessClaims
@@ -334,7 +334,7 @@ func (p *Provider) setDPoPNonce(w http.ResponseWriter) error {
 }
 
 // introspect validates an access token and returns its request.
-func (p *Provider) introspect(ctx context.Context, token string) (fosite.AccessRequester, error) {
-	_, ar, err := p.oauth2.IntrospectToken(ctx, token, fosite.AccessToken, p.Session(""))
+func (p *Provider) introspect(ctx context.Context, token string) (oauthkit.AccessRequester, error) {
+	_, ar, err := p.oauth2.IntrospectToken(ctx, token, oauthkit.AccessToken, p.Session(""))
 	return ar, err
 }

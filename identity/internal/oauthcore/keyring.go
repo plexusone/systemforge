@@ -6,8 +6,8 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/go-jose/go-jose/v3"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/go-jose/go-jose/v4"
+	"github.com/opensecurity-dev/oauthkit/token/jwt"
 )
 
 // errUnknownKeyID is returned for a token whose kid names no key.

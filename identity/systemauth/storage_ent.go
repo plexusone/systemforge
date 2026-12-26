@@ -11,8 +11,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/openid"
+	"github.com/opensecurity-dev/oauthkit"
+	"github.com/opensecurity-dev/oauthkit/handler/openid"
 
 	"github.com/plexusone/systemforge/authz"
 	"github.com/plexusone/systemforge/identity/accesschange"
@@ -105,21 +105,21 @@ func hashToken(token string) string {
 // --- ClientManager Interface ---
 
 // GetClient loads an OAuth client by its client_id.
-func (s *EntStorage) GetClient(ctx context.Context, clientID string) (fosite.Client, error) {
+func (s *EntStorage) GetClient(ctx context.Context, clientID string) (oauthkit.Client, error) {
 	app, err := s.db.OAuthApp.Query().
 		Where(oauthapp.ClientIDEQ(clientID)).
 		Where(oauthapp.ActiveEQ(true)).
 		First(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, fosite.ErrNotFound
+			return nil, oauthkit.ErrNotFound
 		}
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 
 	client := s.entAppToClient(app)
 	if err := s.loadSecrets(ctx, app, client); err != nil {
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 	return client, nil
 }
@@ -364,7 +364,7 @@ func (s *EntStorage) ListClients(ctx context.Context) ([]*Client, error) {
 // --- Authorization Code Storage ---
 
 // CreateAuthorizeCodeSession stores an authorization code session.
-func (s *EntStorage) CreateAuthorizeCodeSession(ctx context.Context, code string, request fosite.Requester) error {
+func (s *EntStorage) CreateAuthorizeCodeSession(ctx context.Context, code string, request oauthkit.Requester) error {
 	signature := hashToken(code)
 	client := request.GetClient()
 	session := request.GetSession()
@@ -374,13 +374,13 @@ func (s *EntStorage) CreateAuthorizeCodeSession(ctx context.Context, code string
 		Where(oauthapp.ClientIDEQ(client.GetID())).
 		First(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 
 	// Serialize the request (including the session) for later reconstruction
 	requestData, err := s.serializeRequest(request)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 
 	subject := sessionSubject(session)
@@ -407,7 +407,7 @@ func (s *EntStorage) CreateAuthorizeCodeSession(ctx context.Context, code string
 
 	_, err = builder.Save(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 
 	return nil
@@ -415,9 +415,9 @@ func (s *EntStorage) CreateAuthorizeCodeSession(ctx context.Context, code string
 
 // codeExpiry returns the authorization code expiry recorded in session, or
 // ten minutes from now when the session carries none.
-func codeExpiry(session fosite.Session) time.Time {
+func codeExpiry(session oauthkit.Session) time.Time {
 	if session != nil {
-		if exp := session.GetExpiresAt(fosite.AuthorizeCode); !exp.IsZero() {
+		if exp := session.GetExpiresAt(oauthkit.AuthorizeCode); !exp.IsZero() {
 			return exp
 		}
 	}
@@ -426,9 +426,9 @@ func codeExpiry(session fosite.Session) time.Time {
 
 // GetAuthorizeCodeSession retrieves an authorization code session. A code
 // that was already exchanged returns the request together with
-// fosite.ErrInvalidatedAuthorizeCode so Fosite can revoke the tokens issued
+// oauthkit.ErrInvalidatedAuthorizeCode so Fosite can revoke the tokens issued
 // from it (authorization code replay).
-func (s *EntStorage) GetAuthorizeCodeSession(ctx context.Context, code string, session fosite.Session) (fosite.Requester, error) {
+func (s *EntStorage) GetAuthorizeCodeSession(ctx context.Context, code string, session oauthkit.Session) (oauthkit.Requester, error) {
 	signature := hashToken(code)
 
 	authCode, err := s.db.OAuthAuthCode.Query().
@@ -437,25 +437,25 @@ func (s *EntStorage) GetAuthorizeCodeSession(ctx context.Context, code string, s
 		First(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, fosite.ErrNotFound
+			return nil, oauthkit.ErrNotFound
 		}
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 
-	req := fosite.NewRequest()
+	req := oauthkit.NewRequest()
 	req.Client = s.entAppToClient(authCode.Edges.App)
 	req.GrantedScope = authCode.Scopes
 	req.RequestedAt = authCode.CreatedAt
 	if err := s.restoreRequest(authCode.RequestData, req, session); err != nil {
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 
 	if authCode.Used {
-		return req, fosite.ErrInvalidatedAuthorizeCode
+		return req, oauthkit.ErrInvalidatedAuthorizeCode
 	}
 
 	if time.Now().After(authCode.ExpiresAt) {
-		return nil, fosite.ErrTokenExpired
+		return nil, oauthkit.ErrTokenExpired
 	}
 
 	return req, nil
@@ -467,7 +467,7 @@ func (s *EntStorage) GetAuthorizeCodeSession(ctx context.Context, code string, s
 // one exchange wins. Fosite reads the code before invalidating it, and this
 // storage does not run the two in one transaction, so two concurrent
 // exchanges can both read it as unused; the one that does not win here gets
-// fosite.ErrInvalidatedAuthorizeCode and issues no tokens.
+// oauthkit.ErrInvalidatedAuthorizeCode and issues no tokens.
 func (s *EntStorage) InvalidateAuthorizeCodeSession(ctx context.Context, code string) error {
 	signature := hashToken(code)
 
@@ -477,19 +477,19 @@ func (s *EntStorage) InvalidateAuthorizeCodeSession(ctx context.Context, code st
 		SetUsedAt(time.Now()).
 		Save(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	if n == 0 {
 		exists, err := s.db.OAuthAuthCode.Query().
 			Where(oauthauthcode.CodeSignatureEQ(signature)).
 			Exist(ctx)
 		if err != nil {
-			return fosite.ErrServerError.WithWrap(err)
+			return oauthkit.ErrServerError.WithWrap(err)
 		}
 		if !exists {
-			return fosite.ErrNotFound
+			return oauthkit.ErrNotFound
 		}
-		return fosite.ErrInvalidatedAuthorizeCode
+		return oauthkit.ErrInvalidatedAuthorizeCode
 	}
 
 	return nil
@@ -498,7 +498,7 @@ func (s *EntStorage) InvalidateAuthorizeCodeSession(ctx context.Context, code st
 // --- Access Token Storage ---
 
 // CreateAccessTokenSession stores an access token session.
-func (s *EntStorage) CreateAccessTokenSession(ctx context.Context, signature string, request fosite.Requester) error {
+func (s *EntStorage) CreateAccessTokenSession(ctx context.Context, signature string, request oauthkit.Requester) error {
 	builder, err := s.tokenBuilder(ctx, request)
 	if err != nil {
 		return err
@@ -506,26 +506,26 @@ func (s *EntStorage) CreateAccessTokenSession(ctx context.Context, signature str
 	builder.SetAccessTokenSignature(hashToken(signature))
 
 	if _, err := builder.Save(ctx); err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	return nil
 }
 
 // tokenBuilder prepares a token row for request: app, subject, scopes,
 // expiries, token family and the serialized request with its session.
-func (s *EntStorage) tokenBuilder(ctx context.Context, request fosite.Requester) (*ent.OAuthTokenCreate, error) {
+func (s *EntStorage) tokenBuilder(ctx context.Context, request oauthkit.Requester) (*ent.OAuthTokenCreate, error) {
 	session := request.GetSession()
 
 	app, err := s.db.OAuthApp.Query().
 		Where(oauthapp.ClientIDEQ(request.GetClient().GetID())).
 		First(ctx)
 	if err != nil {
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 
 	requestData, err := s.serializeRequest(request)
 	if err != nil {
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 
 	subject := sessionSubject(session)
@@ -534,7 +534,7 @@ func (s *EntStorage) tokenBuilder(ctx context.Context, request fosite.Requester)
 		SetSubject(subject).
 		SetScopes(scopesToStrings(request.GetGrantedScopes())).
 		SetAudience(scopesToStrings(request.GetGrantedAudience())).
-		SetAccessExpiresAt(session.GetExpiresAt(fosite.AccessToken)).
+		SetAccessExpiresAt(session.GetExpiresAt(oauthkit.AccessToken)).
 		SetRequestData(requestData)
 
 	// The Fosite request ID identifies the token family across rotations.
@@ -545,8 +545,8 @@ func (s *EntStorage) tokenBuilder(ctx context.Context, request fosite.Requester)
 }
 
 // tokenRequest rebuilds the Fosite request stored with a token row.
-func (s *EntStorage) tokenRequest(token *ent.OAuthToken, session fosite.Session) (*fosite.Request, error) {
-	req := fosite.NewRequest()
+func (s *EntStorage) tokenRequest(token *ent.OAuthToken, session oauthkit.Session) (*oauthkit.Request, error) {
+	req := oauthkit.NewRequest()
 	req.Client = s.entAppToClient(token.Edges.App)
 	req.GrantedScope = token.Scopes
 	req.GrantedAudience = token.Audience
@@ -559,29 +559,29 @@ func (s *EntStorage) tokenRequest(token *ent.OAuthToken, session fosite.Session)
 }
 
 // GetAccessTokenSession retrieves an access token session.
-func (s *EntStorage) GetAccessTokenSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error) {
+func (s *EntStorage) GetAccessTokenSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error) {
 	token, err := s.db.OAuthToken.Query().
 		Where(oauthtoken.AccessTokenSignatureEQ(hashToken(signature))).
 		WithApp().
 		First(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, fosite.ErrNotFound
+			return nil, oauthkit.ErrNotFound
 		}
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 
 	if token.Revoked {
-		return nil, fosite.ErrInactiveToken
+		return nil, oauthkit.ErrInactiveToken
 	}
 
 	if time.Now().After(token.AccessExpiresAt) {
-		return nil, fosite.ErrTokenExpired
+		return nil, oauthkit.ErrTokenExpired
 	}
 
 	req, err := s.tokenRequest(token, session)
 	if err != nil {
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 	return req, nil
 }
@@ -594,7 +594,7 @@ func (s *EntStorage) DeleteAccessTokenSession(ctx context.Context, signature str
 	if _, err := s.db.OAuthToken.Delete().
 		Where(oauthtoken.AccessTokenSignatureEQ(sig), oauthtoken.RefreshTokenSignatureIsNil()).
 		Exec(ctx); err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	_, err := s.db.OAuthToken.Update().
 		Where(oauthtoken.AccessTokenSignatureEQ(sig)).
@@ -603,7 +603,7 @@ func (s *EntStorage) DeleteAccessTokenSession(ctx context.Context, signature str
 		SetRevokedReason("deleted").
 		Save(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	return nil
 }
@@ -613,9 +613,9 @@ func (s *EntStorage) DeleteAccessTokenSession(ctx context.Context, signature str
 // CreateRefreshTokenSession stores a refresh token session. Fosite creates
 // the paired access token first; the refresh token is attached to that row
 // so revoking either revokes both.
-func (s *EntStorage) CreateRefreshTokenSession(ctx context.Context, signature string, accessSignature string, request fosite.Requester) error {
+func (s *EntStorage) CreateRefreshTokenSession(ctx context.Context, signature string, accessSignature string, request oauthkit.Requester) error {
 	refreshSig := hashToken(signature)
-	refreshExp := request.GetSession().GetExpiresAt(fosite.RefreshToken)
+	refreshExp := request.GetSession().GetExpiresAt(oauthkit.RefreshToken)
 
 	if accessSignature != "" {
 		update := s.db.OAuthToken.Update().
@@ -626,7 +626,7 @@ func (s *EntStorage) CreateRefreshTokenSession(ctx context.Context, signature st
 		}
 		n, err := update.Save(ctx)
 		if err != nil {
-			return fosite.ErrServerError.WithWrap(err)
+			return oauthkit.ErrServerError.WithWrap(err)
 		}
 		if n > 0 {
 			return nil
@@ -648,38 +648,38 @@ func (s *EntStorage) CreateRefreshTokenSession(ctx context.Context, signature st
 		builder.SetRefreshExpiresAt(refreshExp)
 	}
 	if _, err := builder.Save(ctx); err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	return nil
 }
 
 // GetRefreshTokenSession retrieves a refresh token session. A revoked
 // (rotated) refresh token returns the request together with
-// fosite.ErrInactiveToken so Fosite detects reuse and revokes the whole
+// oauthkit.ErrInactiveToken so Fosite detects reuse and revokes the whole
 // token family.
-func (s *EntStorage) GetRefreshTokenSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error) {
+func (s *EntStorage) GetRefreshTokenSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error) {
 	token, err := s.db.OAuthToken.Query().
 		Where(oauthtoken.RefreshTokenSignatureEQ(hashToken(signature))).
 		WithApp().
 		First(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, fosite.ErrNotFound
+			return nil, oauthkit.ErrNotFound
 		}
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 
 	req, err := s.tokenRequest(token, session)
 	if err != nil {
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 
 	if token.Revoked {
-		return req, fosite.ErrInactiveToken
+		return req, oauthkit.ErrInactiveToken
 	}
 
 	if token.RefreshExpiresAt != nil && time.Now().After(*token.RefreshExpiresAt) {
-		return nil, fosite.ErrTokenExpired
+		return nil, oauthkit.ErrTokenExpired
 	}
 
 	return req, nil
@@ -694,7 +694,7 @@ func (s *EntStorage) DeleteRefreshTokenSession(ctx context.Context, signature st
 		SetRevokedReason("deleted").
 		Save(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	return nil
 }
@@ -718,7 +718,7 @@ func (s *EntStorage) RevokeAccessToken(ctx context.Context, requestID string) er
 //
 // The refresh token being presented is retired first, by an update that only
 // matches it while it is active, so of two concurrent refreshes with the same
-// token only one rotates; the other gets fosite.ErrInactiveToken and issues
+// token only one rotates; the other gets oauthkit.ErrInactiveToken and issues
 // no tokens. A later use of the retired token is caught by
 // GetRefreshTokenSession, and Fosite then revokes the family.
 func (s *EntStorage) RotateRefreshToken(ctx context.Context, requestID string, refreshTokenSignature string) error {
@@ -732,10 +732,10 @@ func (s *EntStorage) RotateRefreshToken(ctx context.Context, requestID string, r
 		SetRevokedReason("rotated").
 		Save(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	if n == 0 {
-		return fosite.ErrInactiveToken
+		return oauthkit.ErrInactiveToken
 	}
 	return s.revokeFamily(ctx, requestID, "rotated")
 }
@@ -753,7 +753,7 @@ func (s *EntStorage) revokeFamily(ctx context.Context, requestID, reason string)
 		SetRevokedReason(reason).
 		Save(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	return nil
 }
@@ -797,7 +797,7 @@ func (s *EntStorage) RevokeSubjectTokens(ctx context.Context, subject string) er
 // CreatePKCERequestSession records the PKCE challenge on the authorization
 // code row (Fosite stores the code first and strips the challenge from the
 // request it hands to CreateAuthorizeCodeSession).
-func (s *EntStorage) CreatePKCERequestSession(ctx context.Context, signature string, requester fosite.Requester) error {
+func (s *EntStorage) CreatePKCERequestSession(ctx context.Context, signature string, requester oauthkit.Requester) error {
 	form := requester.GetRequestForm()
 	challenge := form.Get("code_challenge")
 	if challenge == "" {
@@ -813,31 +813,31 @@ func (s *EntStorage) CreatePKCERequestSession(ctx context.Context, signature str
 		SetCodeChallengeMethod(method).
 		Save(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	if n == 0 {
-		return fosite.ErrServerError.WithHint("PKCE session has no matching authorization code.")
+		return oauthkit.ErrServerError.WithHint("PKCE session has no matching authorization code.")
 	}
 	return nil
 }
 
 // GetPKCERequestSession gets the PKCE session for a code: the stored
 // authorization request with the code challenge restored to its form.
-func (s *EntStorage) GetPKCERequestSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error) {
+func (s *EntStorage) GetPKCERequestSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error) {
 	authCode, err := s.db.OAuthAuthCode.Query().
 		Where(oauthauthcode.CodeSignatureEQ(hashToken(signature))).
 		WithApp().
 		First(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, fosite.ErrNotFound
+			return nil, oauthkit.ErrNotFound
 		}
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
-	req := fosite.NewRequest()
+	req := oauthkit.NewRequest()
 	req.Client = s.entAppToClient(authCode.Edges.App)
 	if err := s.restoreRequest(authCode.RequestData, req, session); err != nil {
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 	if authCode.CodeChallenge != "" {
 		req.Form.Set("code_challenge", authCode.CodeChallenge)
@@ -863,16 +863,16 @@ func oidcCodeKey(authorizeCode string) string {
 }
 
 // CreateOpenIDConnectSession stores the OIDC session for an authorization code.
-func (s *EntStorage) CreateOpenIDConnectSession(ctx context.Context, authorizeCode string, requester fosite.Requester) error {
+func (s *EntStorage) CreateOpenIDConnectSession(ctx context.Context, authorizeCode string, requester oauthkit.Requester) error {
 	app, err := s.db.OAuthApp.Query().
 		Where(oauthapp.ClientIDEQ(requester.GetClient().GetID())).
 		First(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	requestData, err := s.serializeRequest(requester)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	_, err = s.db.OAuthAuthCode.Create().
 		SetCodeSignature(oidcCodeKey(authorizeCode)).
@@ -884,13 +884,13 @@ func (s *EntStorage) CreateOpenIDConnectSession(ctx context.Context, authorizeCo
 		SetExpiresAt(codeExpiry(requester.GetSession())).
 		Save(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	return nil
 }
 
 // GetOpenIDConnectSession returns the OIDC session for an authorization code.
-func (s *EntStorage) GetOpenIDConnectSession(ctx context.Context, authorizeCode string, requester fosite.Requester) (fosite.Requester, error) {
+func (s *EntStorage) GetOpenIDConnectSession(ctx context.Context, authorizeCode string, requester oauthkit.Requester) (oauthkit.Requester, error) {
 	row, err := s.db.OAuthAuthCode.Query().
 		Where(oauthauthcode.CodeSignatureEQ(oidcCodeKey(authorizeCode))).
 		WithApp().
@@ -899,14 +899,14 @@ func (s *EntStorage) GetOpenIDConnectSession(ctx context.Context, authorizeCode 
 		if ent.IsNotFound(err) {
 			return nil, openid.ErrNoSessionFound
 		}
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
-	req := fosite.NewRequest()
+	req := oauthkit.NewRequest()
 	req.Client = s.entAppToClient(row.Edges.App)
 	req.GrantedScope = row.Scopes
 	req.RequestedAt = row.CreatedAt
 	if err := s.restoreRequest(row.RequestData, req, &Session{}); err != nil {
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 	return req, nil
 }
@@ -917,20 +917,20 @@ func (s *EntStorage) DeleteOpenIDConnectSession(ctx context.Context, authorizeCo
 		Where(oauthauthcode.CodeSignatureEQ(oidcCodeKey(authorizeCode))).
 		Exec(ctx)
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	return nil
 }
 
 // --- Client Assertion JWT Tracking ---
 
-// ClientAssertionJWTValid implements fosite.ClientManager: it reports
-// fosite.ErrJTIKnown for a client-assertion JWT ID that is already used.
+// ClientAssertionJWTValid implements oauthkit.ClientManager: it reports
+// oauthkit.ErrJTIKnown for a client-assertion JWT ID that is already used.
 func (s *EntStorage) ClientAssertionJWTValid(ctx context.Context, jti string) error {
 	return clientassertion.NewJTIStore(s.db).Valid(ctx, jti)
 }
 
-// SetClientAssertionJWT implements fosite.ClientManager: it records a
+// SetClientAssertionJWT implements oauthkit.ClientManager: it records a
 // client-assertion JWT ID as used until exp.
 func (s *EntStorage) SetClientAssertionJWT(ctx context.Context, jti string, exp time.Time) error {
 	return clientassertion.NewJTIStore(s.db).Mark(ctx, jti, exp)
@@ -1010,7 +1010,7 @@ type storedRequestData struct {
 
 // serializeRequest serializes a Fosite request, including its session, for
 // storage.
-func (s *EntStorage) serializeRequest(request fosite.Requester) (string, error) {
+func (s *EntStorage) serializeRequest(request oauthkit.Requester) (string, error) {
 	data := storedRequestData{
 		ID:                request.GetID(),
 		RequestedAt:       request.GetRequestedAt(),
@@ -1037,7 +1037,7 @@ func (s *EntStorage) serializeRequest(request fosite.Requester) (string, error) 
 
 // restoreRequest restores the serialized request data into req and
 // hydrates session (when non-nil) with the stored session.
-func (s *EntStorage) restoreRequest(data string, req *fosite.Request, session fosite.Session) error {
+func (s *EntStorage) restoreRequest(data string, req *oauthkit.Request, session oauthkit.Session) error {
 	if session != nil {
 		req.SetSession(session)
 	}
@@ -1075,7 +1075,7 @@ func (s *EntStorage) restoreRequest(data string, req *fosite.Request, session fo
 	return nil
 }
 
-func scopesToStrings(scopes fosite.Arguments) []string {
+func scopesToStrings(scopes oauthkit.Arguments) []string {
 	result := make([]string, len(scopes))
 	copy(result, scopes)
 	return result

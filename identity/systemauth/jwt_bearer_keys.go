@@ -7,9 +7,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/go-jose/go-jose/v3"
+	"github.com/go-jose/go-jose/v4"
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/clientassertion"
 	"github.com/plexusone/systemforge/identity/ent"
@@ -34,7 +34,7 @@ import (
 //   - the key-pair credential belongs to that principal and is active,
 //     unrevoked and unexpired.
 //
-// Every refusal returns fosite.ErrNotFound, so a caller cannot tell a
+// Every refusal returns oauthkit.ErrNotFound, so a caller cannot tell a
 // missing key or account from a refused one.
 type EntJWTBearerKeys struct {
 	db   *ent.Client
@@ -53,7 +53,7 @@ func NewEntJWTBearerKeys(db *ent.Client) *EntJWTBearerKeys {
 // active organization, when issuer equals subject.
 func (k *EntJWTBearerKeys) account(ctx context.Context, issuer, subject string) (*ent.Principal, error) {
 	if issuer == "" || issuer != subject {
-		return nil, fosite.ErrNotFound
+		return nil, oauthkit.ErrNotFound
 	}
 	p, err := k.db.Principal.Query().
 		Where(
@@ -64,10 +64,10 @@ func (k *EntJWTBearerKeys) account(ctx context.Context, issuer, subject string) 
 		).
 		Only(ctx)
 	if ent.IsNotFound(err) {
-		return nil, fosite.ErrNotFound
+		return nil, oauthkit.ErrNotFound
 	}
 	if err != nil {
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 	return p, nil
 }
@@ -91,10 +91,10 @@ func (k *EntJWTBearerKeys) key(ctx context.Context, issuer, subject, keyID strin
 	}
 	cred, err := k.usableKeys(p).Where(entcredential.KeyIDEQ(keyID)).Only(ctx)
 	if ent.IsNotFound(err) {
-		return nil, nil, fosite.ErrNotFound
+		return nil, nil, oauthkit.ErrNotFound
 	}
 	if err != nil {
-		return nil, nil, fosite.ErrServerError.WithWrap(err)
+		return nil, nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 	return p, cred, nil
 }
@@ -117,7 +117,7 @@ func (k *EntJWTBearerKeys) GetPublicKeys(ctx context.Context, issuer, subject st
 	}
 	creds, err := k.usableKeys(p).All(ctx)
 	if err != nil {
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 	set := &jose.JSONWebKeySet{}
 	for _, cred := range creds {
@@ -128,7 +128,7 @@ func (k *EntJWTBearerKeys) GetPublicKeys(ctx context.Context, issuer, subject st
 		set.Keys = append(set.Keys, *jwk)
 	}
 	if len(set.Keys) == 0 {
-		return nil, fosite.ErrNotFound
+		return nil, oauthkit.ErrNotFound
 	}
 	return set, nil
 }
@@ -188,7 +188,7 @@ func (k *EntJWTBearerKeys) RecordKeyUse(ctx context.Context, principalID uuid.UU
 // IsJWTUsed implements rfc7523.RFC7523KeyStorage.
 func (k *EntJWTBearerKeys) IsJWTUsed(ctx context.Context, jti string) (bool, error) {
 	err := k.jtis.Valid(ctx, jti)
-	if errors.Is(err, fosite.ErrJTIKnown) {
+	if errors.Is(err, oauthkit.ErrJTIKnown) {
 		return true, nil
 	}
 	return false, err
@@ -203,11 +203,11 @@ func (k *EntJWTBearerKeys) MarkJWTUsedForTime(ctx context.Context, jti string, e
 // algorithm and key ID. A key that does not parse is not found.
 func credentialJWK(cred *ent.Credential) (*jose.JSONWebKey, error) {
 	if cred.KeyID == nil {
-		return nil, fosite.ErrNotFound
+		return nil, oauthkit.ErrNotFound
 	}
 	pub, err := serviceaccount.ParsePublicKeyPEM(cred.PublicKey)
 	if err != nil {
-		return nil, fosite.ErrNotFound.WithWrap(err)
+		return nil, oauthkit.ErrNotFound.WithWrap(err)
 	}
 	return &jose.JSONWebKey{Key: pub, KeyID: *cred.KeyID, Algorithm: cred.KeyAlgorithm, Use: "sig"}, nil
 }

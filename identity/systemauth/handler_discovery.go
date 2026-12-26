@@ -7,7 +7,7 @@ import (
 	"slices"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/go-jose/go-jose/v3"
+	"github.com/go-jose/go-jose/v4"
 	"github.com/plexusone/systemforge/identity/dpopproof"
 )
 

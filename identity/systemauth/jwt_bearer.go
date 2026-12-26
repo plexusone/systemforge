@@ -7,17 +7,17 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/go-jose/go-jose/v3"
-	"github.com/go-jose/go-jose/v3/jwt"
+	"github.com/go-jose/go-jose/v4"
+	"github.com/go-jose/go-jose/v4/jwt"
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/compose"
-	"github.com/ory/fosite/handler/oauth2"
-	"github.com/ory/fosite/handler/rfc7523"
+	"github.com/opensecurity-dev/oauthkit"
+	"github.com/opensecurity-dev/oauthkit/compose"
+	"github.com/opensecurity-dev/oauthkit/handler/oauth2"
+	"github.com/opensecurity-dev/oauthkit/handler/rfc7523"
 )
 
 // GrantTypeJWTBearer is the JWT-bearer grant type (RFC 7523 section 2.1).
-const GrantTypeJWTBearer = string(fosite.GrantTypeJWTBearer)
+const GrantTypeJWTBearer = string(oauthkit.GrantTypeJWTBearer)
 
 // JWTBearerClientID is the reserved client that tokens issued by the
 // JWT-bearer grant are stored under. The grant authenticates no client:
@@ -102,7 +102,7 @@ func jwtBearerClient() *Client {
 // token lifetime, and with client authentication skipped and jti and iat
 // required.
 type jwtBearerConfig struct {
-	*fosite.Config
+	*oauthkit.Config
 	tokenURLs     []string
 	maxAssertion  time.Duration
 	tokenLifetime time.Duration
@@ -142,16 +142,16 @@ type jwtBearerHandler struct {
 	client *Client
 }
 
-var _ fosite.TokenEndpointHandler = (*jwtBearerHandler)(nil)
+var _ oauthkit.TokenEndpointHandler = (*jwtBearerHandler)(nil)
 
-// HandleTokenEndpointRequest implements fosite.TokenEndpointHandler.
-func (h *jwtBearerHandler) HandleTokenEndpointRequest(ctx context.Context, req fosite.AccessRequester) error {
+// HandleTokenEndpointRequest implements oauthkit.TokenEndpointHandler.
+func (h *jwtBearerHandler) HandleTokenEndpointRequest(ctx context.Context, req oauthkit.AccessRequester) error {
 	if !h.CanHandleTokenEndpointRequest(ctx, req) {
-		return fosite.ErrUnknownRequest
+		return oauthkit.ErrUnknownRequest
 	}
-	ar, ok := req.(*fosite.AccessRequest)
+	ar, ok := req.(*oauthkit.AccessRequest)
 	if !ok {
-		return fosite.ErrServerError.WithHintf("unexpected access request type %T", req)
+		return oauthkit.ErrServerError.WithHintf("unexpected access request type %T", req)
 	}
 	// Whatever client authentication the request attempted, the token
 	// belongs to the account alone.
@@ -168,10 +168,10 @@ func (h *jwtBearerHandler) HandleTokenEndpointRequest(ctx context.Context, req f
 // revocation work as for any principal. The token is marked as a service
 // principal's, and gets no audience from the assertion, whose audience
 // names this server rather than a resource.
-func (h *jwtBearerHandler) bindAccount(ctx context.Context, ar *fosite.AccessRequest) error {
+func (h *jwtBearerHandler) bindAccount(ctx context.Context, ar *oauthkit.AccessRequest) error {
 	sess, ok := ar.GetSession().(*Session)
 	if !ok || sess.DefaultSession == nil {
-		return fosite.ErrServerError.WithHint("unexpected session type")
+		return oauthkit.ErrServerError.WithHint("unexpected session type")
 	}
 	keyID, err := h.assertionKey(ctx, ar.GetRequestForm().Get("assertion"))
 	if err != nil {
@@ -179,7 +179,7 @@ func (h *jwtBearerHandler) bindAccount(ctx context.Context, ar *fosite.AccessReq
 	}
 	id, err := h.keys.PrincipalID(ctx, sess.GetSubject())
 	if err != nil {
-		return fosite.ErrInvalidGrant.WithHint("The assertion's account cannot be used.").WithWrap(err)
+		return oauthkit.ErrInvalidGrant.WithHint("The assertion's account cannot be used.").WithWrap(err)
 	}
 	sess.SetSubject(id.String())
 	sess.PrincipalType = PrincipalTypeService
@@ -188,16 +188,26 @@ func (h *jwtBearerHandler) bindAccount(ctx context.Context, ar *fosite.AccessReq
 	return nil
 }
 
+// assertionAlgorithms are the algorithms a JWT-bearer assertion may be signed
+// with. Assertions are verified with a registered public key, so only
+// asymmetric algorithms are accepted.
+var assertionAlgorithms = []jose.SignatureAlgorithm{
+	jose.RS256, jose.RS384, jose.RS512,
+	jose.PS256, jose.PS384, jose.PS512,
+	jose.ES256, jose.ES384, jose.ES512,
+	jose.EdDSA,
+}
+
 // assertionKey returns the ID of the key that verified the assertion, and
 // refuses an assertion signed with another algorithm than its key's.
 func (h *jwtBearerHandler) assertionKey(ctx context.Context, signed string) (string, error) {
-	token, err := jwt.ParseSigned(signed)
+	token, err := jwt.ParseSigned(signed, assertionAlgorithms)
 	if err != nil || len(token.Headers) == 0 {
-		return "", fosite.ErrInvalidGrant.WithHint("The assertion cannot be parsed.")
+		return "", oauthkit.ErrInvalidGrant.WithHint("The assertion cannot be parsed.")
 	}
 	var claims jwt.Claims
 	if err := token.UnsafeClaimsWithoutVerification(&claims); err != nil {
-		return "", fosite.ErrInvalidGrant.WithHint("The assertion has no claims.").WithWrap(err)
+		return "", oauthkit.ErrInvalidGrant.WithHint("The assertion has no claims.").WithWrap(err)
 	}
 	header := token.Headers[0]
 	key, err := h.verifyingKey(ctx, token, claims, header.KeyID)
@@ -205,7 +215,7 @@ func (h *jwtBearerHandler) assertionKey(ctx context.Context, signed string) (str
 		return "", err
 	}
 	if key.Algorithm != header.Algorithm {
-		return "", fosite.ErrInvalidGrant.WithHint("The assertion's algorithm does not match its key.")
+		return "", oauthkit.ErrInvalidGrant.WithHint("The assertion's algorithm does not match its key.")
 	}
 	return key.KeyID, nil
 }
@@ -213,7 +223,7 @@ func (h *jwtBearerHandler) assertionKey(ctx context.Context, signed string) (str
 // verifyingKey returns the key kid names, or without a kid the account's
 // key that verifies the token.
 func (h *jwtBearerHandler) verifyingKey(ctx context.Context, token *jwt.JSONWebToken, claims jwt.Claims, kid string) (*jose.JSONWebKey, error) {
-	refused := fosite.ErrInvalidGrant.WithHint("The assertion's key cannot be used.")
+	refused := oauthkit.ErrInvalidGrant.WithHint("The assertion's key cannot be used.")
 	if kid != "" {
 		key, err := h.keys.GetPublicKey(ctx, claims.Issuer, claims.Subject, kid)
 		if err != nil {
@@ -236,8 +246,8 @@ func (h *jwtBearerHandler) verifyingKey(ctx context.Context, token *jwt.JSONWebT
 // jwtBearerFactory builds the JWT-bearer handler for compose.Compose.
 func (s *Server) jwtBearerFactory() compose.Factory {
 	jb := s.config.OAuth.JWTBearer
-	return func(config fosite.Configurator, storage, strategy interface{}) interface{} {
-		base, ok := config.(*fosite.Config)
+	return func(config oauthkit.Configurator, storage, strategy interface{}) interface{} {
+		base, ok := config.(*oauthkit.Config)
 		if !ok {
 			panic(fmt.Sprintf("systemauth: unexpected Fosite configuration type %T", config))
 		}
@@ -287,7 +297,7 @@ func (s *Server) requireJWTBearerProof(r *http.Request) error {
 	if !s.jwtBearerEnabled() || r.PostFormValue("grant_type") != GrantTypeJWTBearer {
 		return nil
 	}
-	return &fosite.RFC6749Error{
+	return &oauthkit.RFC6749Error{
 		ErrorField:       "invalid_dpop_proof",
 		DescriptionField: "The JWT-bearer grant requires a DPoP proof.",
 		CodeField:        http.StatusBadRequest,

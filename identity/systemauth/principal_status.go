@@ -5,7 +5,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/ent"
 	entprincipal "github.com/plexusone/systemforge/identity/ent/principal"
@@ -80,7 +80,7 @@ func (s *Server) subjectActive(ctx context.Context, subject string) (bool, error
 // introspect validates a token and requires its principal to be active. A
 // token of an inactive principal is reported as inactive, and its token
 // family is revoked so later uses fail without the check.
-func (s *Server) introspect(ctx context.Context, token string, tokenType fosite.TokenType, session fosite.Session) (fosite.AccessRequester, error) {
+func (s *Server) introspect(ctx context.Context, token string, tokenType oauthkit.TokenType, session oauthkit.Session) (oauthkit.AccessRequester, error) {
 	_, ar, err := s.oauth2.IntrospectToken(ctx, token, tokenType, session)
 	if err != nil {
 		return nil, err
@@ -91,13 +91,13 @@ func (s *Server) introspect(ctx context.Context, token string, tokenType fosite.
 	return ar, nil
 }
 
-// requireActiveSubject returns fosite.ErrInactiveToken, after revoking the
+// requireActiveSubject returns oauthkit.ErrInactiveToken, after revoking the
 // request's token family, when the request's principal is no longer
 // active.
-func (s *Server) requireActiveSubject(ctx context.Context, ar fosite.Requester) error {
+func (s *Server) requireActiveSubject(ctx context.Context, ar oauthkit.Requester) error {
 	active, err := s.subjectActive(ctx, sessionSubject(ar.GetSession()))
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	if active {
 		return nil
@@ -107,7 +107,7 @@ func (s *Server) requireActiveSubject(ctx context.Context, ar fosite.Requester) 
 	} else {
 		s.tokenFamilyRevoked(ctx, ar.GetID(), sessionSubject(ar.GetSession()), requesterClientID(ar), "principal_inactive")
 	}
-	return fosite.ErrInactiveToken.WithHint("The principal is no longer active.")
+	return oauthkit.ErrInactiveToken.WithHint("The principal is no longer active.")
 }
 
 var (

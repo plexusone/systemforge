@@ -6,7 +6,7 @@ import (
 	"net/http"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 	"github.com/plexusone/systemforge/identity/internal/oauthcore"
 )
 
@@ -66,7 +66,7 @@ func writeBearerError(w http.ResponseWriter, status int, code, description, scop
 
 // writeScopeError writes a 403 insufficient_scope error for the access
 // token of ar, challenging with the scheme the token is used with.
-func writeScopeError(w http.ResponseWriter, ar fosite.AccessRequester, description, scope string) {
+func writeScopeError(w http.ResponseWriter, ar oauthkit.AccessRequester, description, scope string) {
 	if sess, ok := ar.GetSession().(*Session); ok && sess.DPoPJKT != "" {
 		c := oauthcore.DPoPChallenge("insufficient_scope", description)
 		if scope != "" {

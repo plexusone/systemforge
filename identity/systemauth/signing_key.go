@@ -11,7 +11,7 @@ import (
 	"os"
 	"strings"
 
-	"github.com/go-jose/go-jose/v3"
+	"github.com/go-jose/go-jose/v4"
 )
 
 // ErrInvalidSigningKey is returned when a configured signing key cannot be

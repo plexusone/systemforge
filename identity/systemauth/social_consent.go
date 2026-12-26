@@ -12,7 +12,7 @@ import (
 	"net/url"
 	"strings"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 // ConsentPath is the consent page. /oauth/authorize sends a signed-in user
@@ -210,5 +210,5 @@ func (sl *socialLogin) denyAuthorization(ctx context.Context, w http.ResponseWri
 		sl.oauth2.WriteAuthorizeError(ctx, w, ar, err)
 		return
 	}
-	sl.oauth2.WriteAuthorizeError(ctx, w, ar, fosite.ErrAccessDenied.WithHint("The resource owner denied the request."))
+	sl.oauth2.WriteAuthorizeError(ctx, w, ar, oauthkit.ErrAccessDenied.WithHint("The resource owner denied the request."))
 }

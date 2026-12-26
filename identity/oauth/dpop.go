@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/dpopproof"
 	"github.com/plexusone/systemforge/identity/internal/oauthcore"
@@ -16,10 +16,10 @@ import (
 // tokens it issues to the proof's key (see oauthcore.BindDPoPGrant). A
 // client must send a proof unless it is registered with the
 // allow_bearer_tokens exception.
-func bindDPoP(ar fosite.AccessRequester, proof *dpopproof.Proof) error {
+func bindDPoP(ar oauthkit.AccessRequester, proof *dpopproof.Proof) error {
 	sess, ok := ar.GetSession().(*systemauth.Session)
 	if !ok || sess.DefaultSession == nil {
-		return fosite.ErrServerError.WithHint("unexpected session type")
+		return oauthkit.ErrServerError.WithHint("unexpected session type")
 	}
 	return oauthcore.BindDPoPGrant(&sess.DPoPJKT, proof, requiresDPoP(ar.GetClient()))
 }
@@ -27,7 +27,7 @@ func bindDPoP(ar fosite.AccessRequester, proof *dpopproof.Proof) error {
 // sessionDPoPJKT returns the DPoP binding of a provider session: the
 // thumbprint of the key it is bound to, or "" for an unbound session or
 // a session of another type.
-func sessionDPoPJKT(sess fosite.Session) string {
+func sessionDPoPJKT(sess oauthkit.Session) string {
 	if s, ok := sess.(*systemauth.Session); ok && s != nil {
 		return s.DPoPJKT
 	}

@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/internal/sqlitetest"
 )
@@ -22,33 +22,33 @@ import (
 
 type staleMemoryReads struct{ *MemoryStorage }
 
-func (s staleMemoryReads) GetAuthorizeCodeSession(ctx context.Context, code string, session fosite.Session) (fosite.Requester, error) {
+func (s staleMemoryReads) GetAuthorizeCodeSession(ctx context.Context, code string, session oauthkit.Session) (oauthkit.Requester, error) {
 	return staleCode(s.MemoryStorage.GetAuthorizeCodeSession(ctx, code, session))
 }
 
-func (s staleMemoryReads) GetRefreshTokenSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error) {
+func (s staleMemoryReads) GetRefreshTokenSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error) {
 	return staleRefresh(s.MemoryStorage.GetRefreshTokenSession(ctx, signature, session))
 }
 
 type staleEntReads struct{ *EntStorage }
 
-func (s staleEntReads) GetAuthorizeCodeSession(ctx context.Context, code string, session fosite.Session) (fosite.Requester, error) {
+func (s staleEntReads) GetAuthorizeCodeSession(ctx context.Context, code string, session oauthkit.Session) (oauthkit.Requester, error) {
 	return staleCode(s.EntStorage.GetAuthorizeCodeSession(ctx, code, session))
 }
 
-func (s staleEntReads) GetRefreshTokenSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error) {
+func (s staleEntReads) GetRefreshTokenSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error) {
 	return staleRefresh(s.EntStorage.GetRefreshTokenSession(ctx, signature, session))
 }
 
-func staleCode(req fosite.Requester, err error) (fosite.Requester, error) {
-	if errors.Is(err, fosite.ErrInvalidatedAuthorizeCode) {
+func staleCode(req oauthkit.Requester, err error) (oauthkit.Requester, error) {
+	if errors.Is(err, oauthkit.ErrInvalidatedAuthorizeCode) {
 		return req, nil
 	}
 	return req, err
 }
 
-func staleRefresh(req fosite.Requester, err error) (fosite.Requester, error) {
-	if errors.Is(err, fosite.ErrInactiveToken) {
+func staleRefresh(req oauthkit.Requester, err error) (oauthkit.Requester, error) {
+	if errors.Is(err, oauthkit.ErrInactiveToken) {
 		return req, nil
 	}
 	return req, err
@@ -125,10 +125,10 @@ func TestRefreshRotatedOnceEnt(t *testing.T) {
 func TestInvalidateAuthorizeCodeSessionUnknownCode(t *testing.T) {
 	ctx := context.Background()
 	for name, s := range map[string]Storage{"memory": NewMemoryStorage(), "ent": newRaceEntStorage(t)} {
-		if err := s.InvalidateAuthorizeCodeSession(ctx, "no-such-code"); !errors.Is(err, fosite.ErrNotFound) {
+		if err := s.InvalidateAuthorizeCodeSession(ctx, "no-such-code"); !errors.Is(err, oauthkit.ErrNotFound) {
 			t.Errorf("%s: invalidate unknown code: %v, want ErrNotFound", name, err)
 		}
-		if err := s.RotateRefreshToken(ctx, uuid.NewString(), "no-such-token"); !errors.Is(err, fosite.ErrInactiveToken) {
+		if err := s.RotateRefreshToken(ctx, uuid.NewString(), "no-such-token"); !errors.Is(err, oauthkit.ErrInactiveToken) {
 			t.Errorf("%s: rotate unknown token: %v, want ErrInactiveToken", name, err)
 		}
 	}

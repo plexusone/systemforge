@@ -5,10 +5,10 @@ import (
 	"slices"
 	"time"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/oauth2"
-	"github.com/ory/fosite/handler/openid"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/opensecurity-dev/oauthkit"
+	"github.com/opensecurity-dev/oauthkit/handler/oauth2"
+	"github.com/opensecurity-dev/oauthkit/handler/openid"
+	"github.com/opensecurity-dev/oauthkit/token/jwt"
 )
 
 // Session is the Fosite session SystemAuth stores with every authorization
@@ -51,9 +51,9 @@ type Session struct {
 }
 
 var (
-	_ openid.Session             = (*Session)(nil)
-	_ oauth2.JWTSessionContainer = (*Session)(nil)
-	_ fosite.ExtraClaimsSession  = (*Session)(nil)
+	_ openid.Session              = (*Session)(nil)
+	_ oauth2.JWTSessionContainer  = (*Session)(nil)
+	_ oauthkit.ExtraClaimsSession = (*Session)(nil)
 )
 
 // TokenTypeDPoP and TokenTypeBearer are the token_type values of DPoP-bound
@@ -72,7 +72,7 @@ func (s *Session) TokenType() string {
 	return TokenTypeBearer
 }
 
-// GetExtraClaims implements fosite.ExtraClaimsSession: introspection
+// GetExtraClaims implements oauthkit.ExtraClaimsSession: introspection
 // responses carry the token_type and, for a DPoP-bound token, its cnf.jkt
 // (RFC 9449 §6.2), so a resource server introspecting a token knows to
 // require a proof by that key. They also carry the authorization claims
@@ -116,8 +116,8 @@ func (s *Session) GetJWTHeader() *jwt.Headers {
 	return s.AccessHeader
 }
 
-// Clone implements fosite.Session.
-func (s *Session) Clone() fosite.Session {
+// Clone implements oauthkit.Session.
+func (s *Session) Clone() oauthkit.Session {
 	if s == nil {
 		return nil
 	}
@@ -145,7 +145,7 @@ func (s *Session) Clone() fosite.Session {
 
 // sessionSubject returns the subject of a SystemAuth session, falling back
 // to the ID-token subject.
-func sessionSubject(sess fosite.Session) string {
+func sessionSubject(sess oauthkit.Session) string {
 	if sess == nil {
 		return ""
 	}

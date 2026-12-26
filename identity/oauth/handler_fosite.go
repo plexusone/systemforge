@@ -9,7 +9,7 @@ import (
 	"strings"
 
 	"github.com/danielgtaylor/huma/v2"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/dpopproof"
 	"github.com/plexusone/systemforge/identity/ent/oauthapp"
@@ -161,13 +161,13 @@ func (a *API) authorizeEndpoint(w http.ResponseWriter, r *http.Request) {
 	// and must not guess.
 	if a.authenticate == nil {
 		logger.Error("authorize request refused: no user authenticator configured (see WithUserAuthenticator)")
-		oauth2.WriteAuthorizeError(ctx, w, ar, fosite.ErrServerError.WithHint("The server has no way to authenticate users."))
+		oauth2.WriteAuthorizeError(ctx, w, ar, oauthkit.ErrServerError.WithHint("The server has no way to authenticate users."))
 		return
 	}
 	userID := a.authenticate(r)
 	if userID == "" {
 		if a.loginURL == "" {
-			oauth2.WriteAuthorizeError(ctx, w, ar, fosite.ErrLoginRequired)
+			oauth2.WriteAuthorizeError(ctx, w, ar, oauthkit.ErrLoginRequired)
 			return
 		}
 		//nolint:gosec // G710: the target is the configured login URL; the return address is query-escaped
@@ -179,17 +179,17 @@ func (a *API) authorizeEndpoint(w http.ResponseWriter, r *http.Request) {
 	// client needs the user's recorded consent.
 	if !isFirstParty(ar.GetClient()) {
 		if a.consent == nil {
-			oauth2.WriteAuthorizeError(ctx, w, ar, fosite.ErrAccessDenied.WithHint("Consent is required and the server has no way to record it."))
+			oauth2.WriteAuthorizeError(ctx, w, ar, oauthkit.ErrAccessDenied.WithHint("Consent is required and the server has no way to record it."))
 			return
 		}
 		ok, err := a.consent(ctx, userID, ar.GetClient(), ar.GetRequestedScopes())
 		if err != nil {
 			logger.Error("checking consent", "client_id", ar.GetClient().GetID(), "error", err)
-			oauth2.WriteAuthorizeError(ctx, w, ar, fosite.ErrServerError.WithWrap(err))
+			oauth2.WriteAuthorizeError(ctx, w, ar, oauthkit.ErrServerError.WithWrap(err))
 			return
 		}
 		if !ok {
-			oauth2.WriteAuthorizeError(ctx, w, ar, fosite.ErrConsentRequired)
+			oauth2.WriteAuthorizeError(ctx, w, ar, oauthkit.ErrConsentRequired)
 			return
 		}
 	}
@@ -252,7 +252,7 @@ func (a *API) tokenEndpoint(w http.ResponseWriter, r *http.Request) {
 	// grant, which has side effects.
 	if err := a.provider.setDPoPNonce(w); err != nil {
 		logger.Error("issuing a DPoP nonce", "error", err)
-		oauth2.WriteAccessError(ctx, w, nil, fosite.ErrServerError.WithWrap(err))
+		oauth2.WriteAccessError(ctx, w, nil, oauthkit.ErrServerError.WithWrap(err))
 		return
 	}
 	proof, err := oauthcore.VerifyTokenRequestProof(ctx, a.provider.dpop, r, a.provider.TokenEndpointURL())
@@ -331,12 +331,12 @@ func (a *API) requireProofBeforeGrant(ctx context.Context, r *http.Request, proo
 		return nil
 	}
 	c, err := a.provider.storage.GetClient(ctx, id)
-	if errors.Is(err, fosite.ErrNotFound) {
+	if errors.Is(err, oauthkit.ErrNotFound) {
 		// An unknown client fails client authentication in Fosite.
 		return nil
 	}
 	if err != nil {
-		return fosite.ErrServerError.WithWrap(err)
+		return oauthkit.ErrServerError.WithWrap(err)
 	}
 	if requiresDPoP(c) {
 		return oauthcore.DPoPProofRequiredError()
@@ -393,7 +393,7 @@ func (a *API) introspectionEndpoint(w http.ResponseWriter, r *http.Request) {
 			LoggerFromContext(ctx).Error("checking principal", "error", perr)
 		}
 		if perr != nil || !active {
-			err = fosite.ErrInactiveToken
+			err = oauthkit.ErrInactiveToken
 		}
 	}
 	if err != nil {
@@ -428,7 +428,7 @@ func (a *API) revocationEndpoint(w http.ResponseWriter, r *http.Request) {
 // isFirstParty reports whether the client is one the operator runs: its
 // party is first_party, or, for a row written before the party column
 // existed, its first_party flag is set.
-func isFirstParty(c fosite.Client) bool {
+func isFirstParty(c oauthkit.Client) bool {
 	client, ok := c.(*Client)
 	if !ok {
 		return false

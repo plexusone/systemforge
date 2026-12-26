@@ -7,8 +7,8 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/openid"
+	"github.com/opensecurity-dev/oauthkit"
+	"github.com/opensecurity-dev/oauthkit/handler/openid"
 
 	"github.com/plexusone/systemforge/contract/audit"
 	entprincipal "github.com/plexusone/systemforge/identity/ent/principal"
@@ -49,8 +49,8 @@ func TestTokenFamilyRevocationEvents(t *testing.T) {
 		t.Errorf("refusal events: %+v", refused)
 	}
 
-	ar := fosite.NewAccessRequest(&Session{DefaultSession: &openid.DefaultSession{}, FamilyIssuedAt: time.Now().Add(-31 * 24 * time.Hour)})
-	ar.GrantTypes = fosite.Arguments{"refresh_token"}
+	ar := oauthkit.NewAccessRequest(&Session{DefaultSession: &openid.DefaultSession{}, FamilyIssuedAt: time.Now().Add(-31 * 24 * time.Hour)})
+	ar.GrantTypes = oauthkit.Arguments{"refresh_token"}
 	ar.ID = uuid.NewString()
 	if err := s.applyTokenFamilyLifetime(ctx, ar); err == nil {
 		t.Fatal("expired family accepted")

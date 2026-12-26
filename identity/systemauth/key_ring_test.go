@@ -13,9 +13,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/go-jose/go-jose/v3"
+	"github.com/go-jose/go-jose/v4"
 	gojwt "github.com/golang-jwt/jwt/v5"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 func rsaKey(t *testing.T) *rsa.PrivateKey {
@@ -120,7 +120,7 @@ func TestSigningKeyRotation(t *testing.T) {
 		tokens = append(tokens, clientCredentialsToken(t, s))
 		published := jwksKIDs(t, s)
 		for i, tok := range tokens {
-			if _, err := s.introspect(context.Background(), tok, fosite.AccessToken, s.Session("")); err != nil {
+			if _, err := s.introspect(context.Background(), tok, oauthkit.AccessToken, s.Session("")); err != nil {
 				t.Errorf("%s: token %d (kid %s) rejected: %v", step.name, i, tokenKID(t, tok), err)
 			}
 			if kid := tokenKID(t, tok); !published[kid] {
@@ -135,7 +135,7 @@ func TestSigningKeyRotation(t *testing.T) {
 		t.Errorf("next promote JWKS = %v", published)
 	}
 	for i, tok := range tokens {
-		_, err := last.introspect(context.Background(), tok, fosite.AccessToken, last.Session(""))
+		_, err := last.introspect(context.Background(), tok, oauthkit.AccessToken, last.Session(""))
 		switch kid := tokenKID(t, tok); {
 		case kid == "k1" && err == nil:
 			t.Errorf("next promote: k1 token %d still verifies", i)

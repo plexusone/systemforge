@@ -15,7 +15,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 	"golang.org/x/oauth2"
 
 	"github.com/plexusone/systemforge/authz"
@@ -166,7 +166,7 @@ type socialLogin struct {
 		GetClientByID(ctx context.Context, id string) (*Client, error)
 	}
 	// oauth2 answers denied authorization requests.
-	oauth2 fosite.OAuth2Provider
+	oauth2 oauthkit.OAuth2Provider
 	// revoker revokes a principal's tokens on logout; nil when the storage
 	// does not support it.
 	revoker SubjectTokenRevoker

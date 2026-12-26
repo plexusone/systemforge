@@ -3,7 +3,7 @@ package systemauth
 import (
 	"slices"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 // grantTypeClientCredentials is the OAuth 2.0 client credentials grant.
@@ -45,18 +45,18 @@ func WithProductionPolicy(p ProductionPolicy) Option {
 // checkProductionPolicy applies the production policy to an authenticated
 // token request. The error is a standard OAuth error without internal
 // detail; the reason is for the server log.
-func (s *Server) checkProductionPolicy(ar fosite.AccessRequester) (reason string, err error) {
+func (s *Server) checkProductionPolicy(ar oauthkit.AccessRequester) (reason string, err error) {
 	c, ok := ar.GetClient().(*Client)
 	if !ok {
 		return "", nil
 	}
 	if s.production.RefuseBearerTokenClients && c.AllowBearerTokens {
-		return "the client is registered with allow_bearer_tokens", fosite.ErrUnauthorizedClient
+		return "the client is registered with allow_bearer_tokens", oauthkit.ErrUnauthorizedClient
 	}
 	if s.production.RefuseClientSecretClientCredentials && !c.IsPublic() && slices.Contains(ar.GetGrantTypes(), grantTypeClientCredentials) {
 		// SystemAuth clients authenticate at the token endpoint with a
 		// shared secret (client_secret_basic or client_secret_post).
-		return "the client_credentials grant with a shared client secret is refused", fosite.ErrUnauthorizedClient
+		return "the client_credentials grant with a shared client secret is refused", oauthkit.ErrUnauthorizedClient
 	}
 	return "", nil
 }

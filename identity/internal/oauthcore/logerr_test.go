@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 // stackError formats like a pkg/errors value: %+v adds a stack trace with
@@ -39,7 +39,7 @@ func logOnce(level slog.Level, err error) string {
 
 func TestErrorAttrHasNoStackTrace(t *testing.T) {
 	cause := withStack(errors.New("storage: no such code"))
-	err := fosite.ErrInvalidGrant.WithWrap(cause).WithHint("The code is not valid.").WithDebug("debug detail")
+	err := oauthkit.ErrInvalidGrant.WithWrap(cause).WithHint("The code is not valid.").WithDebug("debug detail")
 
 	// The test's premise: %+v of the stack-carrying cause, as slog's text
 	// handler formats an error value, prints a stack trace.
@@ -65,7 +65,7 @@ func TestErrorAttrHasNoStackTrace(t *testing.T) {
 }
 
 func TestErrorAttrServerErrorKeepsCause(t *testing.T) {
-	out := logOnce(slog.LevelInfo, fosite.ErrServerError.WithWrap(withStack(errors.New("database is down"))))
+	out := logOnce(slog.LevelInfo, oauthkit.ErrServerError.WithWrap(withStack(errors.New("database is down"))))
 	if !strings.Contains(out, "database is down") || strings.Contains(out, ".go:") {
 		t.Errorf("server error log: %s", out)
 	}
@@ -79,7 +79,7 @@ func TestErrorAttrPlainError(t *testing.T) {
 	if got := ErrorCode(errors.New("x")); got != "server_error" {
 		t.Errorf("ErrorCode(plain) = %q", got)
 	}
-	if got := ErrorCode(fmt.Errorf("wrapped: %w", error(fosite.ErrInvalidClient))); got != "invalid_client" {
+	if got := ErrorCode(fmt.Errorf("wrapped: %w", error(oauthkit.ErrInvalidClient))); got != "invalid_client" {
 		t.Errorf("ErrorCode(invalid_client) = %q", got)
 	}
 }

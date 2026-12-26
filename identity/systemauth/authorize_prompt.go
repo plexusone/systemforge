@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 // authorizePrompt is the OIDC prompt parameter of an authorization request
@@ -37,11 +37,11 @@ func parsePrompt(raw string) (authorizePrompt, error) {
 			p.consent = true
 		case "select_account":
 		default:
-			return authorizePrompt{}, fosite.ErrInvalidRequest.WithHintf("The prompt parameter has an unknown value %q.", v)
+			return authorizePrompt{}, oauthkit.ErrInvalidRequest.WithHintf("The prompt parameter has an unknown value %q.", v)
 		}
 	}
 	if p.none && len(values) > 1 {
-		return authorizePrompt{}, fosite.ErrInvalidRequest.WithHint("The prompt value none must not be combined with other values.")
+		return authorizePrompt{}, oauthkit.ErrInvalidRequest.WithHint("The prompt value none must not be combined with other values.")
 	}
 	return p, nil
 }

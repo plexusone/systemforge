@@ -11,7 +11,7 @@ import (
 
 	gojwt "github.com/golang-jwt/jwt/v5"
 	"github.com/grokify/goauth/dpop"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/internal/sqlitetest"
 )
@@ -130,7 +130,7 @@ func checkDPoPCodeFlowWithDPoPJKT(t *testing.T, s *Server) {
 	if w.Code != http.StatusOK || body["token_type"] != TokenTypeDPoP {
 		t.Fatalf("bound key: %d %v", w.Code, body)
 	}
-	ar, err := s.introspect(context.Background(), str(body["access_token"]), fosite.AccessToken, s.Session(""))
+	ar, err := s.introspect(context.Background(), str(body["access_token"]), oauthkit.AccessToken, s.Session(""))
 	if err != nil {
 		t.Fatal(err)
 	}

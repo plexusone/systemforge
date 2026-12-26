@@ -6,9 +6,9 @@ import (
 	"encoding/hex"
 	"time"
 
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/handler/oauth2"
-	"github.com/ory/fosite/handler/pkce"
+	"github.com/opensecurity-dev/oauthkit"
+	"github.com/opensecurity-dev/oauthkit/handler/oauth2"
+	"github.com/opensecurity-dev/oauthkit/handler/pkce"
 
 	"github.com/plexusone/systemforge/identity/ent"
 	"github.com/plexusone/systemforge/identity/ent/oauthapp"
@@ -42,30 +42,30 @@ func hashToken(token string) string {
 
 // GetClient loads an active OAuth client by its client_id, with the
 // hashes of its active secrets for client authentication.
-func (s *Storage) GetClient(ctx context.Context, clientID string) (fosite.Client, error) {
+func (s *Storage) GetClient(ctx context.Context, clientID string) (oauthkit.Client, error) {
 	app, err := s.db.OAuthApp.Query().
 		Where(oauthapp.ClientIDEQ(clientID)).
 		Where(oauthapp.ActiveEQ(true)).
 		First(ctx)
 	if err != nil {
 		if ent.IsNotFound(err) {
-			return nil, fosite.ErrNotFound
+			return nil, oauthkit.ErrNotFound
 		}
-		return nil, fosite.ErrServerError.WithWrap(err)
+		return nil, oauthkit.ErrServerError.WithWrap(err)
 	}
 
 	c := &Client{app: app, storage: s}
 	if !app.Public {
 		hashes, err := systemauth.ActiveClientSecretHashes(ctx, s.db, app.ID)
 		if err != nil {
-			return nil, fosite.ErrServerError.WithWrap(err)
+			return nil, oauthkit.ErrServerError.WithWrap(err)
 		}
 		c.secretHashes = hashes
 	}
 	return c, nil
 }
 
-// ClientAssertionJWTValid reports fosite.ErrJTIKnown for a
+// ClientAssertionJWTValid reports oauthkit.ErrJTIKnown for a
 // client-assertion JWT ID that is already used.
 func (s *Storage) ClientAssertionJWTValid(ctx context.Context, jti string) error {
 	return s.grants.ClientAssertionJWTValid(ctx, jti)
@@ -79,14 +79,14 @@ func (s *Storage) SetClientAssertionJWT(ctx context.Context, jti string, exp tim
 // --- AuthorizeCodeStorage Interface ---
 
 // CreateAuthorizeCodeSession stores an authorization code with its request.
-func (s *Storage) CreateAuthorizeCodeSession(ctx context.Context, code string, request fosite.Requester) error {
+func (s *Storage) CreateAuthorizeCodeSession(ctx context.Context, code string, request oauthkit.Requester) error {
 	return s.grants.CreateAuthorizeCodeSession(ctx, code, request)
 }
 
 // GetAuthorizeCodeSession restores the request an authorization code was
 // issued for. A code already exchanged returns the request with
-// fosite.ErrInvalidatedAuthorizeCode, so Fosite revokes its tokens.
-func (s *Storage) GetAuthorizeCodeSession(ctx context.Context, code string, session fosite.Session) (fosite.Requester, error) {
+// oauthkit.ErrInvalidatedAuthorizeCode, so Fosite revokes its tokens.
+func (s *Storage) GetAuthorizeCodeSession(ctx context.Context, code string, session oauthkit.Session) (oauthkit.Requester, error) {
 	return s.grants.GetAuthorizeCodeSession(ctx, code, session)
 }
 
@@ -98,12 +98,12 @@ func (s *Storage) InvalidateAuthorizeCodeSession(ctx context.Context, code strin
 // --- AccessTokenStorage Interface ---
 
 // CreateAccessTokenSession stores an access token with its request.
-func (s *Storage) CreateAccessTokenSession(ctx context.Context, signature string, request fosite.Requester) error {
+func (s *Storage) CreateAccessTokenSession(ctx context.Context, signature string, request oauthkit.Requester) error {
 	return s.grants.CreateAccessTokenSession(ctx, signature, request)
 }
 
 // GetAccessTokenSession restores the request an access token was issued for.
-func (s *Storage) GetAccessTokenSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error) {
+func (s *Storage) GetAccessTokenSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error) {
 	return s.grants.GetAccessTokenSession(ctx, signature, session)
 }
 
@@ -116,14 +116,14 @@ func (s *Storage) DeleteAccessTokenSession(ctx context.Context, signature string
 
 // CreateRefreshTokenSession stores a refresh token, on the paired access
 // token's row when there is one.
-func (s *Storage) CreateRefreshTokenSession(ctx context.Context, signature string, accessSignature string, request fosite.Requester) error {
+func (s *Storage) CreateRefreshTokenSession(ctx context.Context, signature string, accessSignature string, request oauthkit.Requester) error {
 	return s.grants.CreateRefreshTokenSession(ctx, signature, accessSignature, request)
 }
 
 // GetRefreshTokenSession restores the request a refresh token was issued
 // for. A rotated refresh token returns the request with
-// fosite.ErrInactiveToken, so Fosite revokes the whole token family.
-func (s *Storage) GetRefreshTokenSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error) {
+// oauthkit.ErrInactiveToken, so Fosite revokes the whole token family.
+func (s *Storage) GetRefreshTokenSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error) {
 	return s.grants.GetRefreshTokenSession(ctx, signature, session)
 }
 
@@ -153,12 +153,12 @@ func (s *Storage) RevokeAccessToken(ctx context.Context, requestID string) error
 // --- PKCERequestStorage Interface ---
 
 // CreatePKCERequestSession records a code's PKCE challenge.
-func (s *Storage) CreatePKCERequestSession(ctx context.Context, signature string, request fosite.Requester) error {
+func (s *Storage) CreatePKCERequestSession(ctx context.Context, signature string, request oauthkit.Requester) error {
 	return s.grants.CreatePKCERequestSession(ctx, signature, request)
 }
 
 // GetPKCERequestSession restores a code's request with its PKCE challenge.
-func (s *Storage) GetPKCERequestSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error) {
+func (s *Storage) GetPKCERequestSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error) {
 	return s.grants.GetPKCERequestSession(ctx, signature, session)
 }
 
@@ -170,7 +170,7 @@ func (s *Storage) DeletePKCERequestSession(ctx context.Context, signature string
 
 // --- Helper Functions ---
 
-func scopesToStrings(scopes fosite.Arguments) []string {
+func scopesToStrings(scopes oauthkit.Arguments) []string {
 	result := make([]string, len(scopes))
 	copy(result, scopes)
 	return result
@@ -180,7 +180,7 @@ func scopesToStrings(scopes fosite.Arguments) []string {
 // the provider composes; a mismatch otherwise surfaces as a panic in
 // compose.Compose.
 var (
-	_ fosite.Storage                = (*Storage)(nil)
+	_ oauthkit.Storage              = (*Storage)(nil)
 	_ oauth2.CoreStorage            = (*Storage)(nil)
 	_ oauth2.TokenRevocationStorage = (*Storage)(nil)
 	_ pkce.PKCERequestStorage       = (*Storage)(nil)

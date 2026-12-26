@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-jose/go-jose/v3"
+	"github.com/go-jose/go-jose/v4"
 	"github.com/grokify/goauth/dpop"
 
 	"github.com/plexusone/systemforge/identity/serviceaccount"

@@ -7,7 +7,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 func TestParsePrompt(t *testing.T) {
@@ -27,7 +27,7 @@ func TestParsePrompt(t *testing.T) {
 		}
 	}
 	for _, raw := range []string{"none login", "consent none", "none none", "bogus", "Login"} {
-		if _, err := parsePrompt(raw); !errors.Is(err, fosite.ErrInvalidRequest) {
+		if _, err := parsePrompt(raw); !errors.Is(err, oauthkit.ErrInvalidRequest) {
 			t.Errorf("parsePrompt(%q): %v, want invalid_request", raw, err)
 		}
 	}

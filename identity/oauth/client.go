@@ -1,12 +1,12 @@
 package oauth
 
 import (
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/ent"
 )
 
-// Client implements fosite.Client backed by Ent OAuthApp.
+// Client implements oauthkit.Client backed by Ent OAuthApp.
 type Client struct {
 	app     *ent.OAuthApp
 	storage *Storage
@@ -15,8 +15,8 @@ type Client struct {
 }
 
 var (
-	_ fosite.Client                   = (*Client)(nil)
-	_ fosite.ClientWithSecretRotation = (*Client)(nil)
+	_ oauthkit.Client                   = (*Client)(nil)
+	_ oauthkit.ClientWithSecretRotation = (*Client)(nil)
 )
 
 // GetID returns the client ID.
@@ -52,17 +52,17 @@ func (c *Client) GetRedirectURIs() []string {
 }
 
 // GetGrantTypes returns the allowed grant types.
-func (c *Client) GetGrantTypes() fosite.Arguments {
+func (c *Client) GetGrantTypes() oauthkit.Arguments {
 	return c.app.AllowedGrants
 }
 
 // GetResponseTypes returns the allowed response types.
-func (c *Client) GetResponseTypes() fosite.Arguments {
+func (c *Client) GetResponseTypes() oauthkit.Arguments {
 	return c.app.AllowedResponseTypes
 }
 
 // GetScopes returns the allowed scopes.
-func (c *Client) GetScopes() fosite.Arguments {
+func (c *Client) GetScopes() oauthkit.Arguments {
 	return c.app.AllowedScopes
 }
 
@@ -81,13 +81,13 @@ func (c *Client) DPoPBoundAccessTokens() bool {
 
 // requiresDPoP reports whether a client must send DPoP proofs. Only a
 // Client registered with the bearer-token exception is exempt.
-func requiresDPoP(c fosite.Client) bool {
+func requiresDPoP(c oauthkit.Client) bool {
 	oc, ok := c.(*Client)
 	return !ok || oc.DPoPBoundAccessTokens()
 }
 
 // GetAudience returns the audience for this client.
-func (c *Client) GetAudience() fosite.Arguments {
+func (c *Client) GetAudience() oauthkit.Arguments {
 	// Default to the client ID as audience
-	return fosite.Arguments{c.app.ClientID}
+	return oauthkit.Arguments{c.app.ClientID}
 }

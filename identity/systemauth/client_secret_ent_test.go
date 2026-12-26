@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 	"golang.org/x/crypto/bcrypt"
 
 	"github.com/plexusone/systemforge/identity/ent"
@@ -171,11 +171,11 @@ func TestEntClientSecretRotation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	rc, ok := fc.(fosite.ClientWithSecretRotation)
+	rc, ok := fc.(oauthkit.ClientWithSecretRotation)
 	if !ok {
 		t.Fatal("client does not support secret rotation")
 	}
-	hasher := &fosite.BCrypt{Config: &fosite.Config{}}
+	hasher := &oauthkit.BCrypt{Config: &oauthkit.Config{}}
 	matches := func(secret string) (primary, rotated bool) {
 		primary = hasher.Compare(ctx, rc.GetHashedSecret(), []byte(secret)) == nil
 		for _, h := range rc.GetRotatedHashes() {

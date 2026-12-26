@@ -8,7 +8,7 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/identity/dpopproof"
 )
@@ -87,7 +87,7 @@ func AccessTokenCredentials(r *http.Request) (scheme, token string) {
 // with the Bearer scheme. A request without a token returns a
 // *TokenAuthError for which NoToken reports true. Write a refusal with
 // WriteTokenAuthError.
-func AuthenticateAccessToken(r *http.Request, checker *dpopproof.Checker, htu string, introspect func(ctx context.Context, token string) (fosite.AccessRequester, error), jkt SessionJKT) (fosite.AccessRequester, *TokenAuthError) {
+func AuthenticateAccessToken(r *http.Request, checker *dpopproof.Checker, htu string, introspect func(ctx context.Context, token string) (oauthkit.AccessRequester, error), jkt SessionJKT) (oauthkit.AccessRequester, *TokenAuthError) {
 	ctx := r.Context()
 	scheme, token := AccessTokenCredentials(r)
 	if token == "" {

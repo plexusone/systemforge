@@ -14,7 +14,7 @@ func ephemeralConfig(cfg *Config) *Config {
 }
 
 // TestNewProviderConstructs guards against the provider's storage drifting
-// from fosite.Storage, which makes Fosite's Compose panic.
+// from oauthkit.Storage, which makes Fosite's Compose panic.
 func TestNewProviderConstructs(t *testing.T) {
 	db := sqlitetest.Client(t, sqlitetest.Memory())
 	t.Cleanup(func() {

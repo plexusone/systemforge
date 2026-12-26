@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/contract/audit"
 	"github.com/plexusone/systemforge/identity/internal/oauthcore"
@@ -125,7 +125,7 @@ const codeReusedHint = "The authorization code has already been used."
 func (s *Server) tokenRequestFailed(ctx context.Context, r *http.Request, grantType string, err error) {
 	clientID := requestClientID(r)
 	switch {
-	case grantType == "refresh_token" && errors.Is(err, fosite.ErrInactiveToken):
+	case grantType == "refresh_token" && errors.Is(err, oauthkit.ErrInactiveToken):
 		s.emitEvent(ctx, &audit.Event{
 			EventType: EventRefreshTokenReuse,
 			Action:    "redeem_refresh_token",
@@ -134,7 +134,7 @@ func (s *Server) tokenRequestFailed(ctx context.Context, r *http.Request, grantT
 			Outcome:   audit.OutcomeFailure,
 			Details:   details("grant_type", grantType, "client_id", clientID, "family_revoked", true),
 		})
-	case grantType == "authorization_code" && strings.HasPrefix(fosite.ErrorToRFC6749Error(err).HintField, codeReusedHint):
+	case grantType == "authorization_code" && strings.HasPrefix(oauthkit.ErrorToRFC6749Error(err).HintField, codeReusedHint):
 		s.codeReused(ctx, grantType, clientID, true)
 	}
 	s.tokenRefused(ctx, r, grantType, clientID, "request_invalid", err)
@@ -217,7 +217,7 @@ func (s *Server) signingKeyLoaded(ephemeral bool) {
 
 // requesterClientID returns the ID of the client of ar, or "" when it has
 // none.
-func requesterClientID(ar fosite.Requester) string {
+func requesterClientID(ar oauthkit.Requester) string {
 	if c := ar.GetClient(); c != nil {
 		return c.GetID()
 	}

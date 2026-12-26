@@ -21,11 +21,11 @@ import (
 	"github.com/danielgtaylor/huma/v2/adapters/humachi"
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
-	"github.com/ory/fosite"
-	"github.com/ory/fosite/compose"
-	"github.com/ory/fosite/handler/oauth2"
-	"github.com/ory/fosite/handler/openid"
-	"github.com/ory/fosite/token/jwt"
+	"github.com/opensecurity-dev/oauthkit"
+	"github.com/opensecurity-dev/oauthkit/compose"
+	"github.com/opensecurity-dev/oauthkit/handler/oauth2"
+	"github.com/opensecurity-dev/oauthkit/handler/openid"
+	"github.com/opensecurity-dev/oauthkit/token/jwt"
 	"github.com/plexusone/systemforge/identity/credential"
 	"github.com/plexusone/systemforge/identity/dpopproof"
 	"github.com/plexusone/systemforge/observability"
@@ -41,7 +41,7 @@ type Server struct {
 	codeKey         []byte
 	storage         Storage
 	sessionProvider SessionProvider
-	oauth2          fosite.OAuth2Provider
+	oauth2          oauthkit.OAuth2Provider
 	key             *rsa.PrivateKey
 	keyID           string
 	keys            *oauthcore.KeyRing
@@ -264,7 +264,7 @@ func (s *Server) setupFosite() error {
 	}
 	s.codeKey = emailCodeKey(hashSecret)
 
-	fositeConfig := &fosite.Config{
+	fositeConfig := &oauthkit.Config{
 		AccessTokenIssuer:              s.config.Issuer,
 		IDTokenIssuer:                  s.config.Issuer,
 		AccessTokenLifespan:            s.config.Tokens.AccessTokenLifetime.Duration(),
@@ -434,7 +434,7 @@ func (s *Server) Observability() *observability.Observability {
 }
 
 // OAuth2Provider returns the underlying Fosite provider.
-func (s *Server) OAuth2Provider() fosite.OAuth2Provider {
+func (s *Server) OAuth2Provider() oauthkit.OAuth2Provider {
 	return s.oauth2
 }
 
@@ -626,13 +626,13 @@ func (s *Server) RequireScopes(scopes ...string) func(http.Handler) http.Handler
 type accessRequestKey struct{}
 
 // WithAccessRequest adds the access request to the context.
-func WithAccessRequest(ctx context.Context, ar fosite.AccessRequester) context.Context {
+func WithAccessRequest(ctx context.Context, ar oauthkit.AccessRequester) context.Context {
 	return context.WithValue(ctx, accessRequestKey{}, ar)
 }
 
 // AccessRequestFromContext retrieves the access request from context.
-func AccessRequestFromContext(ctx context.Context) fosite.AccessRequester {
-	if ar, ok := ctx.Value(accessRequestKey{}).(fosite.AccessRequester); ok {
+func AccessRequestFromContext(ctx context.Context) oauthkit.AccessRequester {
+	if ar, ok := ctx.Value(accessRequestKey{}).(oauthkit.AccessRequester); ok {
 		return ar
 	}
 	return nil

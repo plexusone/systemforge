@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 
 	"github.com/plexusone/systemforge/internal/sqlitetest"
 )
@@ -32,10 +32,10 @@ func TestJTIReplay(t *testing.T) {
 	if err := s.Mark(ctx, "jti-1", time.Now().Add(time.Hour)); err != nil {
 		t.Fatalf("Mark: %v", err)
 	}
-	if err := s.Valid(ctx, "jti-1"); !errors.Is(err, fosite.ErrJTIKnown) {
+	if err := s.Valid(ctx, "jti-1"); !errors.Is(err, oauthkit.ErrJTIKnown) {
 		t.Errorf("replayed JTI error = %v, want ErrJTIKnown", err)
 	}
-	if err := s.Mark(ctx, "jti-1", time.Now().Add(time.Hour)); !errors.Is(err, fosite.ErrJTIKnown) {
+	if err := s.Mark(ctx, "jti-1", time.Now().Add(time.Hour)); !errors.Is(err, oauthkit.ErrJTIKnown) {
 		t.Errorf("marking a live JTI again error = %v, want ErrJTIKnown", err)
 	}
 	if err := s.Valid(ctx, "jti-2"); err != nil {
@@ -83,10 +83,10 @@ func TestMemoryJTIStore(t *testing.T) {
 	if err := s.Mark(ctx, "a", now.Add(time.Minute)); err != nil {
 		t.Fatalf("Mark: %v", err)
 	}
-	if err := s.Valid(ctx, "a"); !errors.Is(err, fosite.ErrJTIKnown) {
+	if err := s.Valid(ctx, "a"); !errors.Is(err, oauthkit.ErrJTIKnown) {
 		t.Errorf("replayed JTI = %v, want ErrJTIKnown", err)
 	}
-	if err := s.Mark(ctx, "a", now.Add(time.Minute)); !errors.Is(err, fosite.ErrJTIKnown) {
+	if err := s.Mark(ctx, "a", now.Add(time.Minute)); !errors.Is(err, oauthkit.ErrJTIKnown) {
 		t.Errorf("marking a live JTI again = %v, want ErrJTIKnown", err)
 	}
 	// After the assertion's own expiry it is forgotten, and the store does

@@ -13,8 +13,8 @@ import (
 	"testing"
 	"time"
 
-	"github.com/go-jose/go-jose/v3"
-	"github.com/go-jose/go-jose/v3/jwt"
+	"github.com/go-jose/go-jose/v4"
+	"github.com/go-jose/go-jose/v4/jwt"
 	"github.com/google/uuid"
 )
 
@@ -55,7 +55,7 @@ func (a assertion) sign(t *testing.T, key crypto.Signer, alg jose.SignatureAlgor
 		}
 		claims["jti"] = a.jti
 	}
-	out, err := jwt.Signed(signer).Claims(claims).CompactSerialize()
+	out, err := jwt.Signed(signer).Claims(claims).Serialize()
 	if err != nil {
 		t.Fatal(err)
 	}

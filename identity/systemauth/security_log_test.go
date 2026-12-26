@@ -13,7 +13,7 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/go-jose/go-jose/v3"
+	"github.com/go-jose/go-jose/v4"
 
 	"github.com/plexusone/systemforge/contract/audit"
 	"github.com/plexusone/systemforge/contract/audit/ocsfaudit"

@@ -5,46 +5,46 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 // Storage defines the persistence interface for SystemAuth.
 // It extends Fosite's storage requirements with client management.
 type Storage interface {
 	// Fosite storage interfaces
-	fosite.ClientManager
+	oauthkit.ClientManager
 
 	// PrincipalStatus judges token subjects: a token whose subject is not
 	// an active principal is refused.
 	PrincipalStatus
 
 	// Authorization code operations
-	CreateAuthorizeCodeSession(ctx context.Context, code string, request fosite.Requester) error
-	GetAuthorizeCodeSession(ctx context.Context, code string, session fosite.Session) (fosite.Requester, error)
+	CreateAuthorizeCodeSession(ctx context.Context, code string, request oauthkit.Requester) error
+	GetAuthorizeCodeSession(ctx context.Context, code string, session oauthkit.Session) (oauthkit.Requester, error)
 	InvalidateAuthorizeCodeSession(ctx context.Context, code string) error
 
 	// Access token operations
-	CreateAccessTokenSession(ctx context.Context, signature string, request fosite.Requester) error
-	GetAccessTokenSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error)
+	CreateAccessTokenSession(ctx context.Context, signature string, request oauthkit.Requester) error
+	GetAccessTokenSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error)
 	DeleteAccessTokenSession(ctx context.Context, signature string) error
 
 	// Refresh token operations
-	CreateRefreshTokenSession(ctx context.Context, signature string, accessSignature string, request fosite.Requester) error
-	GetRefreshTokenSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error)
+	CreateRefreshTokenSession(ctx context.Context, signature string, accessSignature string, request oauthkit.Requester) error
+	GetRefreshTokenSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error)
 	DeleteRefreshTokenSession(ctx context.Context, signature string) error
 	RevokeRefreshToken(ctx context.Context, requestID string) error
 	RevokeAccessToken(ctx context.Context, requestID string) error
 	RotateRefreshToken(ctx context.Context, requestID string, refreshTokenSignature string) error
 
 	// PKCE operations
-	CreatePKCERequestSession(ctx context.Context, signature string, requester fosite.Requester) error
-	GetPKCERequestSession(ctx context.Context, signature string, session fosite.Session) (fosite.Requester, error)
+	CreatePKCERequestSession(ctx context.Context, signature string, requester oauthkit.Requester) error
+	GetPKCERequestSession(ctx context.Context, signature string, session oauthkit.Session) (oauthkit.Requester, error)
 	DeletePKCERequestSession(ctx context.Context, signature string) error
 
 	// OpenID Connect sessions for the authorization code flow
 	// (openid.OpenIDConnectRequestStorage), keyed by the raw code.
-	CreateOpenIDConnectSession(ctx context.Context, authorizeCode string, requester fosite.Requester) error
-	GetOpenIDConnectSession(ctx context.Context, authorizeCode string, requester fosite.Requester) (fosite.Requester, error)
+	CreateOpenIDConnectSession(ctx context.Context, authorizeCode string, requester oauthkit.Requester) error
+	GetOpenIDConnectSession(ctx context.Context, authorizeCode string, requester oauthkit.Requester) (oauthkit.Requester, error)
 	DeleteOpenIDConnectSession(ctx context.Context, authorizeCode string) error
 
 	// Client assertion JWT tracking
@@ -89,7 +89,7 @@ type SubjectTokenRevoker interface {
 	RevokeSubjectTokens(ctx context.Context, subject string) error
 }
 
-// StoredRequest holds the data needed to reconstruct a fosite.Requester.
+// StoredRequest holds the data needed to reconstruct a oauthkit.Requester.
 type StoredRequest struct {
 	ID            string
 	ClientID      string

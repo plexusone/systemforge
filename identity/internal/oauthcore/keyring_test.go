@@ -37,7 +37,7 @@ func TestKeyRingRefusesUnknownKID(t *testing.T) {
 	if _, err := signer.Decode(context.Background(), sign(k1, "k1")); err != nil {
 		t.Errorf("own token: %v", err)
 	}
-	// fosite wraps the key function's error without Unwrap.
+	// oauthkit wraps the key function's error without Unwrap.
 	if _, err := signer.Decode(context.Background(), sign(other, "k2")); err == nil || !strings.Contains(err.Error(), errUnknownKeyID.Error()) {
 		t.Errorf("unknown kid: err = %v", err)
 	}

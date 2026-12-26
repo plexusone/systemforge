@@ -3,7 +3,7 @@ package oauth
 import (
 	"context"
 
-	"github.com/ory/fosite"
+	"github.com/opensecurity-dev/oauthkit"
 )
 
 type contextKey string
@@ -11,13 +11,13 @@ type contextKey string
 const accessRequestKey contextKey = "oauth_access_request"
 
 // WithAccessRequest adds the access request to the context.
-func WithAccessRequest(ctx context.Context, ar fosite.AccessRequester) context.Context {
+func WithAccessRequest(ctx context.Context, ar oauthkit.AccessRequester) context.Context {
 	return context.WithValue(ctx, accessRequestKey, ar)
 }
 
 // AccessRequestFromContext extracts the access request from context.
-func AccessRequestFromContext(ctx context.Context) fosite.AccessRequester {
-	ar, _ := ctx.Value(accessRequestKey).(fosite.AccessRequester)
+func AccessRequestFromContext(ctx context.Context) oauthkit.AccessRequester {
+	ar, _ := ctx.Value(accessRequestKey).(oauthkit.AccessRequester)
 	return ar
 }
 
