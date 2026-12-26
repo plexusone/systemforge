@@ -19,7 +19,7 @@
       "breaking": [
         {
           "description": "Exported APIs use `github.com/opensecurity-dev/oauthkit` types in place of fosite's, and go-jose v4 types in place of v3's",
-          "commit": "cca7ab3f"
+          "commit": "f60a11d4"
         }
       ],
       "upgradeGuide": [
@@ -36,11 +36,11 @@
       "security": [
         {
           "description": "Replace fosite v0.49.0 with oauthkit v0.50.0 and go-jose v3 with v4.1.9, which fixes GO-2026-6810, GO-2026-6812 and GO-2026-6813; JWT-bearer assertions are parsed with an explicit list of asymmetric algorithms",
-          "commit": "cca7ab3f"
+          "commit": "f60a11d4"
         },
         {
           "description": "Build with Go 1.27.5 and `golang.org/x/net` v0.65.0, which fix GO-2026-7037, 7038, 7039, 7049, 7051 and 7052",
-          "commit": "57358c72"
+          "commit": "034fdd67"
         }
       ],
       "added": [
@@ -52,11 +52,11 @@
       "dependencies": [
         {
           "description": "oauthkit v0.50.0 (replacing fosite v0.49.0) and go-jose v4.1.9 (replacing v3.0.5)",
-          "commit": "cca7ab3f"
+          "commit": "f60a11d4"
         },
         {
           "description": "Every dependency at its latest release, including `authzed/spicedb` v1.58.0 and `golang.org/x/sys` v0.51.0; `yaronf/httpsign` stays at v0.5.2, which `aauth-go` needs",
-          "commit": "57358c72"
+          "commit": "034fdd67"
         }
       ],
       "documentation": [
@@ -70,7 +70,7 @@
         },
         {
           "description": "The OAuth 2.0 overview names oauthkit",
-          "commit": "9ec2721c"
+          "commit": "ad9a0fa0"
         }
       ],
       "tests": [
