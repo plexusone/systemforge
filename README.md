@@ -56,7 +56,7 @@ Within the plexusone org, SystemForge is the shared identity/session/authorizati
 - 🧭 **App Catalog** - Hosts publish the applications they run at `/.well-known/sf-apps`, and `/bff/session` lists them so each shell shows the ones a person holds a role in, for a product switcher
 - 🏷️ **Per-Application Roles in Tokens** - Embedded SystemAuth emits the `orgs` claim with each organization's application roles, limited to default entitlements
 
-### OAuth 2.0 Server (Fosite)
+### OAuth 2.0 Server (oauthkit)
 
 - 📜 **Authorization Code + PKCE** - Secure browser-based auth
 - 🤖 **Client Credentials** - Service-to-service auth
@@ -326,7 +326,7 @@ github.com/plexusone/systemforge/
 ├── identity/              # User, Organization, Membership, OAuth
 │   ├── ent/schema/        # Ent schemas with sf_ prefix
 │   ├── apikey/            # API key service
-│   ├── oauth/             # OAuth 2.0 server (Fosite)
+│   ├── oauth/             # OAuth 2.0 server (oauthkit)
 │   ├── oauthclient/       # GitHub/Google/SystemAuth OAuth client primitives
 │   ├── publicclient/      # Command-line and other public clients: loopback login, DPoP-bound API calls
 │   ├── relyingparty/      # OIDC relying party for apps federating to SystemAuth (/bff, bearer)
@@ -396,7 +396,7 @@ github.com/plexusone/systemforge/
 |----------|--------|-----------|
 | Table prefix | `sf_` | Avoids conflicts, enables side-by-side migration |
 | Role storage | String field | Apps define own vocabularies (owner/admin/member) |
-| OAuth pattern | Fosite library | Production-ready, RFC-compliant OAuth 2.0 |
+| OAuth pattern | oauthkit library | Maintained continuation of fosite, RFC-compliant OAuth 2.0 |
 | Refresh tokens | Database-backed | Enables revocation, theft detection |
 | Primary keys | UUID | Modern, distributed-friendly |
 | Password hashing | Argon2id | OWASP recommended, memory-hard |
