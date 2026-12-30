@@ -33,7 +33,7 @@ require (
 	github.com/grokify/goauth v0.25.1
 	github.com/grokify/guardsql v0.4.0
 	github.com/invopop/jsonschema v0.14.0
-	github.com/jackc/pgx/v5 v5.13.0
+	github.com/jackc/pgx/v5 v5.14.1
 	github.com/opensecurity-dev/oauthkit v0.50.0
 	github.com/opensecurity-dev/ocsf-schema-go v0.3.0
 	github.com/plexusone/connectforge v0.7.0
